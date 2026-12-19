@@ -127,8 +127,8 @@ canvas{display:block;width:100%;height:100%}
 .rr small{display:block;font-size:12px;color:var(--sub)}
 .rr .top b{color:var(--acc)}
 .rr.me .n{font-weight:900}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;touch-action:pan-x}
-.chipb{flex:none;min-height:38px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--txt);background:color-mix(in srgb,var(--txt) 8%,var(--card))}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chipb{flex:none;min-height:40px;min-width:44px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--txt);background:color-mix(in srgb,var(--txt) 8%,var(--card))}
 .chipb.sel{background:var(--acc);color:var(--onacc)}
 .seg button{font-size:14px}
 .tr .p.m1,.tr .p.m2,.tr .p.m3{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#1d1d1f;font-size:14px}
@@ -137,6 +137,19 @@ canvas{display:block;width:100%;height:100%}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .card{background:color-mix(in srgb,var(--txt) 5%,var(--card));border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;color:var(--txt)}
 .card small{color:var(--sub);font-size:13px}.card b{font-size:26px;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums}.card span{font-size:13px;color:var(--sub)}
+@media (min-width:700px) and (min-height:600px){
+ .ov .panel{width:min(100%,640px);gap:14px}
+ .ov .sub{font-size:18px}
+ .seg button{min-height:48px;font-size:17px}
+ .chipb{min-height:48px;min-width:52px;font-size:18px}
+ .tr{padding:14px 18px;grid-template-columns:36px minmax(0,1fr) auto}
+ .tr .n{font-size:20px}.tr .n small{font-size:15px}
+ .tr .s{font-size:28px}
+ .tr .p.m1,.tr .p.m2,.tr .p.m3{width:32px;height:32px;font-size:16px}
+ .rr{padding:14px 16px}.rr:first-child{font-size:15px}.rr .n{font-size:19px}.rr b{font-size:24px}.rr small{font-size:14px}
+ .card{padding:14px 16px}.card small,.card span{font-size:15px}.card b{font-size:34px}
+ .ctitle h2{font-size:34px}
+}
 .empty{color:var(--sub);padding:18px 14px;margin:0;text-align:center}
 .ctitle{display:flex;align-items:center;justify-content:space-between}
 .ctitle h2{margin:0;font-size:28px;font-weight:900;color:var(--txt)}
@@ -196,7 +209,7 @@ const PRESETS=[
 ];
 const PAL=['#ffffff','#14161b','#2a4bd7','#0d7a55','#064e3b','#c24e0c','#fb923c','#fde047','#c4306a','#6b3fd1','#ff5a3c','#b8cf8a','#2d3a1e','#8aa2ff'];
 const PARTS=[['bg','Fundo'],['card','Tabuleiro'],['snake','Cobra'],['food','Comida'],['bonus','Bónus']];
-const VERSAO_JOGO=12;
+const VERSAO_JOGO=14;
 const BONUS_MS=6000;
 const SPD=[0,180,150,125,105,88,74,62,52,43];
 const PADC=1.2;
@@ -216,10 +229,10 @@ let sf={mode:'classico',level:4,walls:'todas'},tab='class',rank=0,perr='',afterP
 // O jogo só chama funções do servidor; as tabelas não são acessíveis directamente.
 // Cada aparelho guarda a "sessão" dos jogadores com que entrou e uma fila de pontuações por enviar.
 const SB_URL='https://dfegdhybvopcwolzpthj.supabase.co',SB_KEY='sb_publishable_Kbyt_2ytEzcGNCCoyMmjwg_5IEREcxm';
-const net={players:[],tokens:{},queue:[],top:{},records:[],board:[],stats:null,loaded:0,err:'',busy:false};
+const net={players:[],tokens:{},queue:[],top:{},records:[],board:[],stats:null,recent:null,loaded:0,err:'',busy:false};
 const unlocked=new Set();let pin=null;
-function netLoad(){try{const d=JSON.parse(localStorage.getItem('snake-net')||'{}');for(const k of['players','tokens','queue','top','records','board','stats','loaded'])if(d[k]!=null)net[k]=d[k]}catch(e){}}
-function netSave(){try{localStorage.setItem('snake-net',JSON.stringify({players:net.players,tokens:net.tokens,queue:net.queue,top:net.top,records:net.records,board:net.board,stats:net.stats,loaded:net.loaded}))}catch(e){}}
+function netLoad(){try{const d=JSON.parse(localStorage.getItem('snake-net')||'{}');for(const k of['players','tokens','queue','top','records','board','stats','recent','loaded'])if(d[k]!=null)net[k]=d[k]}catch(e){}}
+function netSave(){try{localStorage.setItem('snake-net',JSON.stringify({players:net.players,tokens:net.tokens,queue:net.queue,top:net.top,records:net.records,board:net.board,stats:net.stats,recent:net.recent,loaded:net.loaded}))}catch(e){}}
 async function rpc(fn,args){
  const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
  if(!r.ok)throw new Error('HTTP '+r.status);
@@ -252,17 +265,21 @@ async function flushQueue(){
  net.queue=keep;netSave();
 }
 async function loadTopNow(){try{net.top[topKey()]=await rpc('snake_top',{p_mode:st.gm,p_level:st.level,p_walls:usesWalls()&&st.walls,p_limit:20});netSave();hud()}catch(e){}}
+let boardBusy=false,boardAgain=false;
 async function loadBoard(){
- if(net.busy)return;net.busy=true;ui();
+ if(boardBusy){boardAgain=true;return}boardBusy=true;if(view==='scores')ui();
  try{await flushQueue()}catch(e){}
  try{
   const w=sf.walls==='todas'||!(sf.mode==='classico'||sf.mode==='livre')?null:sf.walls==='com';
-  const[b,rec]=await Promise.all([rpc('snake_top',{p_mode:sf.mode,p_level:sf.level||null,p_walls:w,p_limit:20}),rpc('snake_records')]);
+  const[b,rec]=await Promise.all([rpc('snake_top',{p_mode:sf.mode,p_level:sf.level||null,p_walls:w,p_limit:50}),rpc('snake_records')]);
   net.board=b;net.records=rec;net.err='';
   try{net.stats=await rpc('snake_stats')}catch(e){net.stats=null}
+  try{net.recent=await rpc('snake_recent',{p_limit:50})}catch(e){net.recent=null}
   netSave();
  }catch(e){net.err=errMsg(e)}
- net.busy=false;if(view==='scores')ui();
+ boardBusy=false;
+ if(boardAgain){boardAgain=false;return loadBoard()}
+ if(view==='scores')ui();
 }
 async function loadScores(){
  try{
@@ -585,14 +602,17 @@ function ui(){
   const dt=d=>new Date(d).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   const MK=Object.keys(MODES),R=net.records||[],B=net.board||[],S=net.stats;
   const wallsOn=sf.mode==='classico'||sf.mode==='livre';
-  const status=net.busy?'A actualizar…':net.err?net.err+' A mostrar os últimos dados guardados.':'';
-  const tabs=`<div class="seg"><button class="${tab==='class'?'sel':''}" data-k="tab:class">Classificação</button><button class="${tab==='rec'?'sel':''}" data-k="tab:rec">Recordes</button><button class="${tab==='players'?'sel':''}" data-k="tab:players">Jogadores</button></div>`;
+  const status=boardBusy?'A carregar…':net.err?net.err+' A mostrar os últimos dados guardados.':'';
+  const tabs=`<div class="seg"><button class="${tab==='class'?'sel':''}" data-k="tab:class">Classificação</button><button class="${tab==='last'?'sel':''}" data-k="tab:last">Últimos</button><button class="${tab==='rec'?'sel':''}" data-k="tab:rec">Recordes</button><button class="${tab==='players'?'sel':''}" data-k="tab:players">Jogadores</button></div>`;
   let body='';
   if(tab==='class'){
    body=`<div class="seg">${MK.map(m=>`<button class="${sf.mode===m?'sel':''}" data-k="sf:mode:${m}">${MODES[m].n}</button>`).join('')}</div>
-   <div class="chips">${[0,1,2,3,4,5,6,7,8,9].map(l=>`<button class="chipb${sf.level===l?' sel':''}" data-k="sf:lv:${l}">${l?'Nível '+l:'Todos os níveis'}</button>`).join('')}</div>
+   <div class="chips" role="group" aria-label="Nível">${[0,1,2,3,4,5,6,7,8,9].map(l=>`<button class="chipb${sf.level===l?' sel':''}" data-k="sf:lv:${l}" aria-label="${l?'Nível '+l:'Todos os níveis'}">${l?l:'Todos'}</button>`).join('')}</div>
    ${wallsOn?`<div class="seg">${[['todas','Todas'],['sem','Sem paredes'],['com','Com paredes']].map(([k,n])=>`<button class="${sf.walls===k?'sel':''}" data-k="sf:w:${k}">${n}</button>`).join('')}</div>`:''}
    <div class="list tbl">${B.length?B.map((r,i)=>`<div class="tr${r.name===st.player?' me':''}"><span class="p m${i+1}">${i+1}</span><span class="n">${esc(r.name)}${r.name===st.player?' <em>tu</em>':''}<small>${sf.level?'':'Nível '+r.level+' · '}${r.walls?'com paredes · ':''}${dt(r.played_at)}</small></span><span class="s">${r.score}</span></div>`).join(''):'<p class="empty">Ainda ninguém jogou com estas opções.</p>'}</div>`;
+  }else if(tab==='last'){
+   const L=net.recent;
+   body=L?(L.length?`<p class="sub" style="text-align:left">Os últimos ${L.length} jogos, do mais recente para o mais antigo.</p><div class="list tbl">${L.map(r=>`<div class="tr${r.name===st.player?' me':''}"><span class="p"></span><span class="n">${esc(r.name)}${r.name===st.player?' <em>tu</em>':''}<small>${MODES[r.mode]?.n||r.mode}, nível ${r.level}${r.walls?', paredes':''} · ${dt(r.played_at)}</small></span><span class="s">${r.score}</span></div>`).join('')}</div>`:'<p class="empty">Ainda não há jogos.</p>'):'<p class="empty">Para veres os últimos jogos, corre no Supabase o script ln_dtp_snake_extra.sql.</p>';
   }else if(tab==='rec'){
    const best=m=>R.filter(r=>r.mode===m).sort((a,b)=>b.score-a.score)[0];
    const names=[...new Set(R.map(r=>r.name))];
@@ -602,7 +622,7 @@ function ui(){
    <div class="cards">${MK.map(m=>{const b=best(m);return`<div class="card"><small>${MODES[m].n}</small>${b?`<b>${b.score}</b><span>${esc(b.name)} · nível ${b.level}</span>`:'<b>–</b><span>Ainda sem jogos</span>'}</div>`}).join('')}</div>
    ${rows.length?`<p class="sub" style="text-align:left">O melhor de cada jogador</p><div class="list rec"><div class="rr"><span>Jogador</span>${MK.map(m=>`<span>${MODES[m].n}</span>`).join('')}</div>${rows.map(r=>`<div class="rr${r.n===st.player?' me':''}"><span class="n">${esc(r.n)}</span>${r.c.map((x,j)=>x?`<span class="${best(MK[j])&&x.score===best(MK[j]).score?'top':''}"><b>${x.score}</b><small>nível ${x.level}</small></span>`:'<span><small>–</small></span>').join('')}</div>`).join('')}</div>`:''}`;
   }else{
-   body=S?(S.length?`<div class="list tbl">${S.map((p,i)=>`<div class="tr${p.name===st.player?' me':''}"><span class="p">${i+1}</span><span class="n">${esc(p.name)}<small>${p.games} ${p.games==1?'jogo':'jogos'} · ${p.total} pontos no total${p.last_played?' · último '+new Date(p.last_played).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'}):''}</small></span><span class="s">${p.best}</span></div>`).join('')}</div><p class="sub" style="text-align:left;font-size:14px">O número à direita é a melhor pontuação de cada jogador.</p>`:'<p class="empty">Ainda não há jogadores.</p>'):'<p class="empty">Para veres esta lista, corre no Supabase o script ln_dtp_snake_estatisticas.sql.</p>';
+   body=S?(S.length?`<div class="list tbl">${S.map((p,i)=>`<div class="tr${p.name===st.player?' me':''}"><span class="p">${i+1}</span><span class="n">${esc(p.name)}<small>${p.games} ${p.games==1?'jogo':'jogos'} · ${p.total} pontos no total${p.last_played?' · último '+new Date(p.last_played).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'}):''}</small></span><span class="s">${p.best}</span></div>`).join('')}</div><p class="sub" style="text-align:left;font-size:14px">O número à direita é a melhor pontuação de cada jogador.</p>`:'<p class="empty">Ainda não há jogadores.</p>'):'<p class="empty">Para veres esta lista, corre no Supabase o script ln_dtp_snake_extra.sql.</p>';
   }
   ov.hidden=false;ov.innerHTML=`<div class="panel" style="text-align:left">
   <div class="ctitle"><h2>Pontuações</h2><button class="ghost" data-k="done">Concluído</button></div>
@@ -613,7 +633,6 @@ function ui(){
  else if(mode==='over'){ov.hidden=false;ov.innerHTML=`<div class="panel"><p class="sub">${st.player?esc(st.player):'Pontos'}</p><div class="big">${score}</div>${topBeat?'<span class="badge">Recorde do nível!</span>':newBest?`<span class="badge">Novo recorde${st.player?' de '+esc(st.player):''}</span>`:`<p class="sub">O teu recorde: ${best()}</p>`}${topNow()&&!topBeat?`<p class="sub">Recorde do nível: ${esc(topNow().name)} ${topNow().score}</p>`:''}${!st.player&&score>0?'<p class="sub">Jogaste sem nome: esta pontuação não entra na tabela.</p>':''}<button class="cta" data-k="again">Jogar outra vez</button><button class="ghost" data-k="scores">Ver pontuações</button><button class="ghost" data-k="c">Opções</button></div>`}
  else if(mode==='pause'){ov.hidden=false;ov.innerHTML=`<div class="panel"><h1>Pausa</h1>${blurred?'<p class="sub">O jogo deixou de receber o teclado. Clica em Continuar para voltar a jogar.</p>':''}<button class="cta" data-k="5">Continuar</button><button class="ghost" data-k="c">Opções</button></div>`}
  else ov.hidden=true;
- {const ch=ov.querySelector('.chipb.sel');if(ch){const box=ch.parentElement;box.scrollLeft=ch.offsetLeft-box.clientWidth/2+ch.clientWidth/2}}
  if(ov.querySelector('.dots')){const dots=ov.querySelector('.dots'),row=dots.parentElement;if(dots.scrollWidth>row.clientWidth-60)dots.style.gap='0'}
 }
 
