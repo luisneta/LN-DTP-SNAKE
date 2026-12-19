@@ -184,6 +184,7 @@ const PRESETS=[
 ];
 const PAL=['#ffffff','#14161b','#2a4bd7','#0d7a55','#064e3b','#c24e0c','#fb923c','#fde047','#c4306a','#6b3fd1','#ff5a3c','#b8cf8a','#2d3a1e','#8aa2ff'];
 const PARTS=[['bg','Fundo'],['card','Tabuleiro'],['snake','Cobra'],['food','Comida'],['bonus','Bónus']];
+const VERSAO_JOGO=9;
 const BONUS_MS=6000;
 const SPD=[0,180,150,125,105,88,74,62,52,43];
 const PADC=1.2;
@@ -475,7 +476,7 @@ function ui(){
   ${tab==='recordes'?recHTML+'<p class="sub" style="text-align:left;font-size:14px">O melhor de cada jogador em cada modo. A cor destaca o recorde de cada modo.</p>':`${tab==='nivel'?`<p class="sub" style="text-align:left;font-size:14px">${MODES[st.gm].n}, nível ${st.level}${usesWalls()&&st.walls?', com paredes':''}</p>`:''}<div class="list tbl">${list.length?list.map((r,i)=>`<div class="tr${r.n===st.player?' me':''}"><span class="p">${i+1}</span><span class="n">${esc(r.n)}<small>${MODES[r.m||'classico'].n}, nível ${r.lv}${r.w?', paredes':''} · ${dt(r.d)}</small></span><span class="s">${r.s}</span></div>`).join(''):'<p class="empty">Ainda não há pontuações aqui.</p>'}</div>`}
   ${!st.scores.length?'':Object.keys(st.pins).length?(st.player&&st.scores.some(r=>r.n===st.player)?`<button class="ghost" data-k="clrme" style="color:#d92d20">${clrArm?'Tocar de novo para apagar':'Apagar as pontuações de '+esc(st.player)}</button>`:''):`<button class="ghost" data-k="clr" style="color:#d92d20">${clrArm?'Tocar de novo para apagar tudo':'Apagar pontuações'}</button>`}
  </div>`}
- else if(mode==='menu'){ov.hidden=false;ov.innerHTML=`<div class="panel"><h1 class="nm">LN_DTP_Snake</h1><p class="sub">${MODES[st.gm].n} · melhor ${best()} neste nível</p>${opts}<button class="cta" data-k="go">Jogar</button>${KB?'<p class="sub" style="font-size:14px">Setas ou WASD para virar · Espaço para pausar · Enter para jogar</p>':''}</div>`}
+ else if(mode==='menu'){ov.hidden=false;ov.innerHTML=`<div class="panel"><h1 class="nm">LN_DTP_Snake</h1><p class="sub">${MODES[st.gm].n} · melhor ${best()} neste nível</p>${opts}<button class="cta" data-k="go">Jogar</button>${KB?'<p class="sub" style="font-size:14px">Setas ou WASD para virar · Espaço para pausar · Enter para jogar</p>':''}<p class="sub" style="font-size:12px;opacity:.8">Versão ${VERSAO_JOGO}</p></div>`}
  else if(mode==='over'){ov.hidden=false;ov.innerHTML=`<div class="panel"><p class="sub">${st.player?esc(st.player):'Pontos'}</p><div class="big">${score}</div>${newBest?`<span class="badge">Novo recorde${st.player?' de '+esc(st.player):''}</span>`:`<p class="sub">Melhor ${best()}</p>`}${rank?`<p class="sub">${rank}.º lugar · ${MODES[st.gm].n}, nível ${st.level}</p>`:''}<button class="cta" data-k="again">Jogar outra vez</button><button class="ghost" data-k="scores">Ver pontuações</button><button class="ghost" data-k="c">Opções</button></div>`}
  else if(mode==='pause'){ov.hidden=false;ov.innerHTML=`<div class="panel"><h1>Pausa</h1>${blurred?'<p class="sub">O jogo deixou de receber o teclado. Clica em Continuar para voltar a jogar.</p>':''}<button class="cta" data-k="5">Continuar</button><button class="ghost" data-k="c">Opções</button></div>`}
  else ov.hidden=true;
