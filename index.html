@@ -111,6 +111,20 @@ canvas{display:block;width:100%;height:100%}
 .kp{display:grid;grid-template-columns:repeat(3,72px);gap:12px 18px;justify-content:center}
 .kp button{height:64px;border-radius:50%;width:72px;font-size:28px;font-weight:800;color:var(--txt);background:color-mix(in srgb,var(--txt) 9%,var(--card))}
 .kp button:active,.kp button.on{background:color-mix(in srgb,var(--acc) 35%,var(--card))}
+.arow{border-top:1px solid var(--line)}.arow:first-child{border-top:0}
+.arow .pn{width:100%;min-height:50px;display:flex;align-items:center;gap:8px;font-size:18px;color:var(--txt)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
+.acts button{min-height:40px;padding:0 12px;border-radius:10px;background:color-mix(in srgb,var(--txt) 9%,var(--card));color:var(--txt);font-size:15px}
+.acts .warn{color:#fff;background:#d92d20}
+.rec{display:grid}
+.rr{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));align-items:center;gap:4px;padding:10px 12px;border-top:1px solid var(--line)}
+.rr:first-child{border-top:0;color:var(--sub);font-size:13px;padding-block:8px}
+.rr .n{color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr span{text-align:center}.rr span:first-child{text-align:left}
+.rr b{display:block;font-size:19px;font-weight:900;color:var(--txt);font-variant-numeric:tabular-nums}
+.rr small{display:block;font-size:12px;color:var(--sub)}
+.rr .top b{color:var(--acc)}
+.rr.me .n{font-weight:900}
 .empty{color:var(--sub);padding:18px 14px;margin:0;text-align:center}
 .ctitle{display:flex;align-items:center;justify-content:space-between}
 .ctitle h2{margin:0;font-size:28px;font-weight:900;color:var(--txt)}
@@ -174,7 +188,7 @@ const BONUS_MS=6000;
 const SPD=[0,180,150,125,105,88,74,62,52,43];
 const PADC=1.2;
 const U={x:0,y:-1},D={x:0,y:1},L={x:-1,y:0},Rt={x:1,y:0};
-const st={best:{},level:4,walls:false,sound:true,pad:false,cover:0,col:null,players:[],player:'',scores:[],gm:'classico',ctl:'lados',pins:{}};
+const st={best:{},level:4,walls:false,sound:true,pad:false,cover:0,col:null,players:[],player:'',scores:[],gm:'classico',ctl:'lados',pins:{},admin:''};
 const MODES={classico:{n:'Clássico',d:'Casas e viragens a direito, como no Nokia.'},orbita:{n:'Órbita',d:'A cobra gira em anéis. Toca dentro ou fora do anel para mudar.'},livre:{n:'Livre',d:'Curvas suaves em qualquer direcção, sem casas.'},espiral:{n:'Espiral',d:'A arena vai encolhendo. Cada comida devolve-lhe espaço.'}};
 const isCont=()=>st.gm!=='classico',usesWalls=()=>st.gm==='classico'||st.gm==='livre';
 let C=24,R=40,nxt=null,crash=null,mode='menu',snake=[],dir=Rt,q=[],food=null,bonus=null,eaten=0,score=0,blink=0,acc=0,last=0,newBest=false,ac=null,played=false;
@@ -188,10 +202,19 @@ let tab='nivel',rank=0,clrArm=false,perr='',afterPick=false;
 // códigos dos jogadores: só se guarda uma impressão do código, nunca o código em si
 const unlocked=new Set();let pin=null;
 function ph(n,c){let h=2166136261;for(const ch of n.toLowerCase()+'|'+c){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16)}
-const locked=n=>!!(n&&st.pins[n])&&!unlocked.has(n);
-function openPin(name,then){pin={name,then,buf:'',first:''};perr='';view='pin';ui()}
+let adminOk=false,adSel=-1,adArm='',flash='';
+const locked=n=>!!(n&&st.pins[n])&&!unlocked.has(n)&&!adminOk;
+function openPin(name,then,target){pin={name,then,buf:'',first:'',len:then[0]==='a'?6:4,target};perr='';view='pin';ui()}
 function pinDone(){
  const {name,then}=pin;
+ const AK='#administrador';
+ if(then==='aset1'){pin.first=pin.buf;pin.buf='';pin.then='aset2';perr='';return ui()}
+ if(then==='aset2'){if(pin.buf===pin.first){st.admin=ph(AK,pin.buf);adminOk=true;save();pin=null;perr='';view='admin';return ui()}
+  pin.buf='';pin.first='';pin.then='aset1';perr='Os códigos não eram iguais. Escolhe de novo.';return ui()}
+ if(then==='alogin'||then==='aforgot'){
+  if(ph(AK,pin.buf)!==st.admin){pin.buf='';perr='Código de administrador errado.';try{navigator.vibrate&&navigator.vibrate(80)}catch(e){};return ui()}
+  if(then==='alogin'){adminOk=true;pin=null;perr='';view='admin';return ui()}
+  const n=pin.target;delete st.pins[n];unlocked.add(n);save();pin=null;perr='';flash='O código de '+n+' foi retirado. Pode criar um novo.';view='players';return ui()}
  if(then==='set1'){pin.first=pin.buf;pin.buf='';pin.then='set2';perr='';return ui()}
  if(then==='set2'){if(pin.buf===pin.first){st.pins[name]=ph(name,pin.buf);unlocked.add(name);save();pin=null;perr='';view='players';return ui()}
   pin.buf='';pin.first='';pin.then='set1';perr='Os códigos não eram iguais. Escolhe de novo.';return ui()}
@@ -209,7 +232,7 @@ function clearMine(n){st.scores=st.scores.filter(r=>r.n!==n);clrArm=false;save()
 function tryStart(){if(locked(st.player))return openPin(st.player,'play');start()}
 function save(){try{localStorage.setItem('snake-capa',JSON.stringify(st))}catch(e){}}
 const OLD_DEF={bg:'#2a4bd7',card:'#ffffff',snake:'#2a4bd7',food:'#ff5a3c',bonus:'#f5b301'};
-function load2(){if(!st.pins||typeof st.pins!=='object'||Array.isArray(st.pins))st.pins={};if(!MODES[st.gm])st.gm='classico';if(st.ctl!=='lados'&&st.ctl!=='arrastar')st.ctl='lados';if(!Array.isArray(st.players))st.players=[];if(!Array.isArray(st.scores))st.scores=[];st.players=st.players.filter(n=>typeof n==='string'&&n.trim()).slice(0,20);st.scores=st.scores.filter(r=>r&&typeof r.n==='string'&&Number.isFinite(r.s));if(typeof st.player!=='string'||!st.players.includes(st.player))st.player=st.players[0]||'';if(!st.col||typeof st.col!=='object'){const p=PRESETS[[1,2,3,4,5,6][st.cover]||0];st.col={...p[1]}}for(const[k]of PARTS)if(!/^#[0-9a-f]{6}$/i.test(st.col[k]||''))st.col[k]=PRESETS[0][1][k];if(!st.v2&&PARTS.every(([k])=>st.col[k].toLowerCase()===OLD_DEF[k])){st.col={...PRESETS[0][1]}}st.v2=1}
+function load2(){if(typeof st.admin!=='string')st.admin='';if(!st.pins||typeof st.pins!=='object'||Array.isArray(st.pins))st.pins={};if(!MODES[st.gm])st.gm='classico';if(st.ctl!=='lados'&&st.ctl!=='arrastar')st.ctl='lados';if(!Array.isArray(st.players))st.players=[];if(!Array.isArray(st.scores))st.scores=[];st.players=st.players.filter(n=>typeof n==='string'&&n.trim()).slice(0,20);st.scores=st.scores.filter(r=>r&&typeof r.n==='string'&&Number.isFinite(r.s));if(typeof st.player!=='string'||!st.players.includes(st.player))st.player=st.players[0]||'';if(!st.col||typeof st.col!=='object'){const p=PRESETS[[1,2,3,4,5,6][st.cover]||0];st.col={...p[1]}}for(const[k]of PARTS)if(!/^#[0-9a-f]{6}$/i.test(st.col[k]||''))st.col[k]=PRESETS[0][1][k];if(!st.v2&&PARTS.every(([k])=>st.col[k].toLowerCase()===OLD_DEF[k])){st.col={...PRESETS[0][1]}}st.v2=1}
 function load(){try{Object.assign(st,JSON.parse(localStorage.getItem('snake-capa')||'{}'))}catch(e){}if(!st.col||typeof st.col!=='object'){const p=PRESETS[[1,2,3,4,5,6][st.cover]||0];st.col={...p[1]}}for(const[k]of PARTS)if(!/^#[0-9a-f]{6}$/i.test(st.col[k]||''))st.col[k]=PRESETS[0][1][k]}
 
 function beep(f,d,type){
@@ -304,7 +327,8 @@ function act(k){
  unlock();
  const menu=mode==='menu'||mode==='over';
  if(k==='2')turn(U);else if(k==='8')turn(D);else if(k==='4')turn(L);else if(k==='6')turn(Rt);
- else if(k==='5'||k==='go'){if(menu&&!st.player&&st.players.length===0&&k==='go'){view='players';afterPick=true;perr='';ui();setTimeout(()=>$('pname')?.focus(),50)}else if(menu)tryStart();else if(mode==='play'){mode='pause';ui()}else if(mode==='pause'){mode='play';ui()}}
+ else if(k==='again'){tryStart()}
+ else if(k==='5'||k==='go'){if(mode==='over'&&k==='5')tryStart();else if(menu){view='players';afterPick=true;perr='';flash='';ui();if(!st.players.length)setTimeout(()=>$('pname')?.focus(),50)}else if(mode==='play'){mode='pause';ui()}else if(mode==='pause'){mode='play';ui()}}
  else if(k==='c'){if(mode!=='dead'){view=null;mode='menu';fit();ui()}}
  else if(k==='lv-'){st.level=Math.max(1,st.level-1);save();ui()}
  else if(k==='lv+'){st.level=Math.min(9,st.level+1);save();ui()}
@@ -318,22 +342,35 @@ function act(k){
  else if(k==='players'){view='players';perr='';ui()}
  else if(k==='scores'){view='scores';clrArm=false;ui()}
  else if(k.startsWith('tab:')){tab=k.slice(4);ui()}
+ else if(k==='admin'){flash='';adSel=-1;adArm='';if(!st.admin)openPin('administrador','aset1');else if(adminOk){view='admin';ui()}else openPin('administrador','alogin')}
+ else if(k==='forgot'){if(pin&&st.admin){const n=pin.name;openPin('administrador','aforgot',n)}}
+ else if(k.startsWith('ad:')&&adminOk){
+  const[,a,i]=k.split(':'),n=st.players[+i];
+  const twice=()=>{if(adArm!==k){adArm=k;ui();return false}adArm='';return true};
+  if(a==='sel'){adSel=adSel===+i?-1:+i;adArm='';ui()}
+  else if(a==='unpin'&&n){delete st.pins[n];save();ui()}
+  else if(a==='del'&&n){if(twice()){delPlayer(n);adSel=-1;ui()}}
+  else if(a==='clr'&&n){if(twice()){clearMine(n);ui()}}
+  else if(a==='clrall'){if(twice()){st.scores=[];st.best={};save();ui()}}
+  else if(a==='code'){openPin('administrador','aset1')}
+  else if(a==='out'){adminOk=false;view=null;ui()}
+ }
  else if(k==='add'){const inp=$('pname'),v=(inp?.value||'').replace(/\s+/g,' ').trim().slice(0,16);
   if(!v){perr='Escreve um nome primeiro.';ui();$('pname')?.focus();return}
   const ex=st.players.find(n=>n.toLowerCase()===v.toLowerCase());
   if(ex){st.player=ex}else{if(st.players.length>=20){perr='Máximo de 20 jogadores. Remove um primeiro.';ui();return}st.players.push(v);st.player=v}
   perr='';save();if(afterPick){afterPick=false;view=null;start()}else ui()}
- else if(k.startsWith('pl')&&/^pl\d+$/.test(k)){const n=st.players[+k.slice(2)]||'';if(n!==st.player&&locked(n))return openPin(n,'select');st.player=n;save();if(afterPick){afterPick=false;view=null;start()}else{view=null;ui()}}
+ else if(k.startsWith('pl')&&/^pl\d+$/.test(k)){const n=st.players[+k.slice(2)]||'';if(locked(n))return openPin(n,'select');st.player=n;save();if(afterPick){afterPick=false;view=null;start()}else{view=null;ui()}}
  else if(k.startsWith('rm')&&/^rm\d+$/.test(k)){const n=st.players[+k.slice(2)];if(locked(n))return openPin(n,'remove');delPlayer(n);ui()}
  else if(k==='anon'){st.player='';afterPick=false;view=null;save();start()}
  else if(k==='pinset'){const n=st.player;if(!n)return;openPin(n,st.pins[n]?'setOld':'set1')}
  else if(k==='pinoff'){const n=st.player;if(n&&st.pins[n])openPin(n,'off')}
- else if(/^pd\d$/.test(k)){if(pin&&pin.buf.length<4){pin.buf+=k[2];perr='';if(pin.buf.length===4)setTimeout(pinDone,120);ui()}}
+ else if(/^pd\d$/.test(k)){if(pin&&pin.buf.length<pin.len){pin.buf+=k[2];perr='';if(pin.buf.length===pin.len)setTimeout(pinDone,120);ui()}}
  else if(k==='pdel'){if(pin){pin.buf=pin.buf.slice(0,-1);ui()}}
- else if(k==='pcancel'){const back=pin&&(pin.then==='clear')?'scores':pin&&pin.then==='play'?null:'players';pin=null;perr='';view=back;if(afterPick&&!back)afterPick=false;ui()}
+ else if(k==='pcancel'){const back=!pin?null:pin.then==='clear'?'scores':pin.then==='play'?null:(pin.then[0]==='a'&&pin.then!=='aforgot'&&adminOk)?'admin':'players';pin=null;perr='';view=back;if(afterPick&&!back)afterPick=false;ui()}
  else if(k==='clrme'){const n=st.player;if(!n)return;if(locked(n))return openPin(n,'clear');if(!clrArm){clrArm=true;ui()}else{clearMine(n);ui()}}
  else if(k==='clr'){if(!clrArm){clrArm=true;ui()}else{st.scores=[];st.best={};clrArm=false;save();ui()}}
- else if(k==='done'){view=null;afterPick=false;ui()}
+ else if(k==='done'){view=null;afterPick=false;flash='';ui()}
  else if(k.startsWith('pre')){st.col={...PRESETS[+k.slice(3)][1]};save();ui()}
  else if(k.startsWith('c:')){const[,f,v]=k.split(':');st.col[f]=v;save();ui()}
 }
@@ -391,35 +428,55 @@ function ui(){
   ${st.gm==='livre'||st.gm==='espiral'?`<p class="sub" style="text-align:left">Controlo</p><div class="seg"><button class="${st.ctl==='lados'?'sel':''}" data-k="ctl:lados">Lados: manter o dedo</button><button class="${st.ctl==='arrastar'?'sel':''}" data-k="ctl:arrastar">Arrastar o dedo</button></div>`:''}
  </div>`}
  else if(view==='pin'&&pin&&(mode==='menu'||mode==='over')){
-  const T={select:`Escreve o código de ${esc(pin.name)}`,play:`Escreve o código de ${esc(pin.name)} para jogar`,remove:`Para remover ${esc(pin.name)}, escreve o código`,setOld:`Escreve o código actual de ${esc(pin.name)}`,set1:`Escolhe um código de 4 algarismos para ${esc(pin.name)}`,set2:'Escreve o mesmo código outra vez',off:`Para tirar o código de ${esc(pin.name)}, escreve-o`,clear:`Para apagar as pontuações de ${esc(pin.name)}, escreve o código`};
+  const T={aset1:'Escolhe um código de administrador com 6 algarismos',aset2:'Escreve o mesmo código outra vez',alogin:'Código de administrador',aforgot:`Código de administrador, para retirar o código de ${esc(pin.target||'')}`,select:`Escreve o código de ${esc(pin.name)}`,play:`Escreve o código de ${esc(pin.name)} para jogar`,remove:`Para remover ${esc(pin.name)}, escreve o código`,setOld:`Escreve o código actual de ${esc(pin.name)}`,set1:`Escolhe um código de 4 algarismos para ${esc(pin.name)}`,set2:'Escreve o mesmo código outra vez',off:`Para tirar o código de ${esc(pin.name)}, escreve-o`,clear:`Para apagar as pontuações de ${esc(pin.name)}, escreve o código`};
   ov.hidden=false;ov.innerHTML=`<div class="panel">
   <div class="ctitle"><h2>Código</h2><button class="ghost" data-k="pcancel">Cancelar</button></div>
   <p class="sub" style="font-size:17px">${T[pin.then]}</p>
-  <div class="d4">${[0,1,2,3].map(i=>`<i class="${i<pin.buf.length?'f':''}"></i>`).join('')}</div>
+  <div class="d4">${Array.from({length:pin.len},(_,i)=>i).map(i=>`<i class="${i<pin.buf.length?'f':''}"></i>`).join('')}</div>
   <p class="err" role="alert" style="text-align:center">${esc(perr)}</p>
+  ${st.admin&&pin.then[0]!=='a'&&pin.then!=='set1'&&pin.then!=='set2'?'<button class="ghost" data-k="forgot" style="order:9">Esqueci-me do código</button>':''}
   <div class="kp">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-k="pd${d}">${d}</button>`).join('')}<span></span><button data-k="pd0">0</button><button data-k="pdel" aria-label="Apagar">⌫</button></div>
  </div>`}
+ else if(view==='admin'&&adminOk&&(mode==='menu'||mode==='over')){
+  const cnt=n=>st.scores.filter(r=>r.n===n).length,arm=k=>adArm===k;
+  ov.hidden=false;ov.innerHTML=`<div class="panel" style="text-align:left">
+  <div class="ctitle"><h2>Administração</h2><button class="ghost" data-k="ad:out">Sair</button></div>
+  <p class="sub" style="text-align:left">Toca num jogador para ver o que podes fazer.</p>
+  <div class="list">${st.players.length?st.players.map((n,i)=>`<div class="arow"><button class="pn" data-k="ad:sel:${i}" style="padding:0 14px">${esc(n)}${st.pins[n]?LOCK:''}<small style="margin-left:auto;color:var(--sub)">${cnt(n)} jogos</small></button>
+   ${adSel===i?`<div class="acts">${st.pins[n]?`<button data-k="ad:unpin:${i}">Tirar código</button>`:''}<button data-k="ad:clr:${i}">${arm('ad:clr:'+i)?'Confirmar':'Apagar pontuações'}</button><button data-k="ad:del:${i}" class="warn">${arm('ad:del:'+i)?'Confirmar':'Remover'}</button></div>`:''}</div>`).join(''):'<p class="empty">Ainda não há jogadores.</p>'}</div>
+  <div class="list">
+   <div class="row"><span>Código de administrador</span><button class="ghost" data-k="ad:code">Mudar</button></div>
+   <div class="row"><span>Todas as pontuações</span><button class="ghost" data-k="ad:clrall" style="color:#d92d20">${arm('ad:clrall')?'Confirmar':'Apagar'}</button></div>
+  </div>
+ </div>`}
  else if(view==='players'&&(mode==='menu'||mode==='over')){ov.hidden=false;ov.innerHTML=`<div class="panel" style="text-align:left">
-  <div class="ctitle"><h2>Quem joga?</h2><button class="ghost" data-k="done">Concluído</button></div>
-  ${st.players.length?`<div class="list">${st.players.map((n,i)=>`<div class="prow"><button class="pn${n===st.player?' sel':''}" data-k="pl${i}"><i></i>${esc(n)}${st.pins[n]?LOCK:''}</button><button class="rm" data-k="rm${i}" aria-label="Remover ${esc(n)}">×</button></div>`).join('')}</div>`:'<p class="sub">Escreve o teu nome para a pontuação ficar registada.</p>'}
+  <div class="ctitle"><h2>${afterPick?'Quem vai jogar?':'Jogadores'}</h2><button class="ghost" data-k="done">${afterPick?'Cancelar':'Concluído'}</button></div>
+  ${afterPick&&st.players.length?'<p class="sub" style="text-align:left">Toca no teu nome para começar, ou cria um jogador novo.</p>':''}
+  ${st.players.length?`<div class="list">${st.players.map((n,i)=>`<div class="prow"><button class="pn${n===st.player?' sel':''}" data-k="pl${i}"><i></i>${esc(n)}${st.pins[n]?LOCK:''}</button></div>`).join('')}</div>`:'<p class="sub">Ainda não há jogadores. Escreve o teu nome para a pontuação ficar registada.</p>'}
   <div class="add"><input id="pname" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Novo jogador" aria-label="Nome do novo jogador"><button data-k="add">Adicionar</button></div>
   <p class="err" role="alert">${esc(perr)}</p>
-  ${st.player?`<div class="list"><div class="row"><span>${st.pins[st.player]?'Código de '+esc(st.player):'Proteger '+esc(st.player)}</span><span style="display:flex;gap:4px">${st.pins[st.player]?'<button class="ghost" data-k="pinset">Mudar</button><button class="ghost" data-k="pinoff" style="color:#d92d20">Tirar</button>':'<button class="ghost" data-k="pinset">Criar código ›</button>'}</span></div></div>`:''}
+  ${st.player&&!afterPick?`<div class="list"><div class="row"><span>${st.pins[st.player]?'Código de '+esc(st.player):'Proteger '+esc(st.player)}</span><span style="display:flex;gap:4px">${st.pins[st.player]?'<button class="ghost" data-k="pinset">Mudar</button><button class="ghost" data-k="pinoff" style="color:#d92d20">Tirar</button>':'<button class="ghost" data-k="pinset">Criar código ›</button>'}</span></div></div>`:''}
+  ${flash?`<p class="sub" role="status" style="text-align:left;color:var(--acc)">${esc(flash)}</p>`:''}
   ${afterPick?'<button class="ghost" data-k="anon">Jogar sem nome</button>':''}
+  <button class="ghost" data-k="admin" style="color:var(--sub)">Administração (adulto) ›</button>
  </div>`}
  else if(view==='scores'&&(mode==='menu'||mode==='over')){
   const list=(tab==='nivel'?st.scores.filter(mine):st.scores).slice(0,10);
-  const bests=[...new Set(st.scores.map(r=>r.n))].map(n=>({n,s:Math.max(...st.scores.filter(r=>r.n===n).map(r=>r.s))})).sort((a,b)=>b.s-a.s);
+  const names=[...new Set([...st.players,...st.scores.map(r=>r.n)])];
+  const MK=Object.keys(MODES),SH={classico:'Clássico',orbita:'Órbita',livre:'Livre',espiral:'Espiral'};
+  const bestOf=(n,m)=>st.scores.filter(r=>r.n===n&&(r.m||'classico')===m).sort((a,b)=>b.s-a.s)[0];
+  const colTop=Object.fromEntries(MK.map(m=>[m,Math.max(0,...st.scores.filter(r=>(r.m||'classico')===m).map(r=>r.s))]));
+  const recRows=names.map(n=>({n,c:MK.map(m=>bestOf(n,m))})).sort((a,b)=>b.c.reduce((t,x)=>t+(x?x.s:0),0)-a.c.reduce((t,x)=>t+(x?x.s:0),0));
+  const recHTML=`<div class="list rec"><div class="rr"><span>Jogador</span>${MK.map(m=>`<span>${SH[m]}</span>`).join('')}</div>${recRows.length?recRows.map(r=>`<div class="rr${r.n===st.player?' me':''}"><span class="n">${esc(r.n)}</span>${r.c.map((x,j)=>x?`<span class="${x.s===colTop[MK[j]]?'top':''}"><b>${x.s}</b><small>nível ${x.lv}</small></span>`:'<span><small>–</small></span>').join('')}</div>`).join(''):''}</div>${recRows.length?'':'<p class="empty">Ainda não há recordes.</p>'}`;
   const dt=d=>new Date(d).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'});
   ov.hidden=false;ov.innerHTML=`<div class="panel" style="text-align:left">
   <div class="ctitle"><h2>Pontuações</h2><button class="ghost" data-k="done">Concluído</button></div>
-  <div class="seg"><button class="${tab==='nivel'?'sel':''}" data-k="tab:nivel">${MODES[st.gm].n}, nível ${st.level}${usesWalls()&&st.walls?', paredes':''}</button><button class="${tab==='todas'?'sel':''}" data-k="tab:todas">Todas</button></div>
-  <div class="list tbl">${list.length?list.map((r,i)=>`<div class="tr${r.n===st.player?' me':''}"><span class="p">${i+1}</span><span class="n">${esc(r.n)}<small>${MODES[r.m||'classico'].n}, nível ${r.lv}${r.w?', paredes':''} · ${dt(r.d)}</small></span><span class="s">${r.s}</span></div>`).join(''):'<p class="empty">Ainda não há pontuações aqui.</p>'}</div>
-  ${bests.length?`<p class="sub" style="text-align:left;margin-top:4px">Recorde de cada jogador</p><div class="list tbl">${bests.map(b=>`<div class="tr${b.n===st.player?' me':''}"><span class="p"></span><span class="n">${esc(b.n)}</span><span class="s">${b.s}</span></div>`).join('')}</div>`:''}
+  <div class="seg"><button class="${tab==='nivel'?'sel':''}" data-k="tab:nivel">Este nível</button><button class="${tab==='todas'?'sel':''}" data-k="tab:todas">Todas</button><button class="${tab==='recordes'?'sel':''}" data-k="tab:recordes">Recordes</button></div>
+  ${tab==='recordes'?recHTML+'<p class="sub" style="text-align:left;font-size:14px">O melhor de cada jogador em cada modo. A cor destaca o recorde de cada modo.</p>':`${tab==='nivel'?`<p class="sub" style="text-align:left;font-size:14px">${MODES[st.gm].n}, nível ${st.level}${usesWalls()&&st.walls?', com paredes':''}</p>`:''}<div class="list tbl">${list.length?list.map((r,i)=>`<div class="tr${r.n===st.player?' me':''}"><span class="p">${i+1}</span><span class="n">${esc(r.n)}<small>${MODES[r.m||'classico'].n}, nível ${r.lv}${r.w?', paredes':''} · ${dt(r.d)}</small></span><span class="s">${r.s}</span></div>`).join(''):'<p class="empty">Ainda não há pontuações aqui.</p>'}</div>`}
   ${!st.scores.length?'':Object.keys(st.pins).length?(st.player&&st.scores.some(r=>r.n===st.player)?`<button class="ghost" data-k="clrme" style="color:#d92d20">${clrArm?'Tocar de novo para apagar':'Apagar as pontuações de '+esc(st.player)}</button>`:''):`<button class="ghost" data-k="clr" style="color:#d92d20">${clrArm?'Tocar de novo para apagar tudo':'Apagar pontuações'}</button>`}
  </div>`}
  else if(mode==='menu'){ov.hidden=false;ov.innerHTML=`<div class="panel"><h1 class="nm">LN_DTP_Snake</h1><p class="sub">${MODES[st.gm].n} · melhor ${best()} neste nível</p>${opts}<button class="cta" data-k="go">Jogar</button>${KB?'<p class="sub" style="font-size:14px">Setas ou WASD para virar · Espaço para pausar · Enter para jogar</p>':''}</div>`}
- else if(mode==='over'){ov.hidden=false;ov.innerHTML=`<div class="panel"><p class="sub">${st.player?esc(st.player):'Pontos'}</p><div class="big">${score}</div>${newBest?`<span class="badge">Novo recorde${st.player?' de '+esc(st.player):''}</span>`:`<p class="sub">Melhor ${best()}</p>`}${rank?`<p class="sub">${rank}.º lugar · ${MODES[st.gm].n}, nível ${st.level}</p>`:''}<button class="cta" data-k="go">Jogar outra vez</button><button class="ghost" data-k="scores">Ver pontuações</button><button class="ghost" data-k="c">Opções</button></div>`}
+ else if(mode==='over'){ov.hidden=false;ov.innerHTML=`<div class="panel"><p class="sub">${st.player?esc(st.player):'Pontos'}</p><div class="big">${score}</div>${newBest?`<span class="badge">Novo recorde${st.player?' de '+esc(st.player):''}</span>`:`<p class="sub">Melhor ${best()}</p>`}${rank?`<p class="sub">${rank}.º lugar · ${MODES[st.gm].n}, nível ${st.level}</p>`:''}<button class="cta" data-k="again">Jogar outra vez</button><button class="ghost" data-k="scores">Ver pontuações</button><button class="ghost" data-k="c">Opções</button></div>`}
  else if(mode==='pause'){ov.hidden=false;ov.innerHTML=`<div class="panel"><h1>Pausa</h1>${blurred?'<p class="sub">O jogo deixou de receber o teclado. Clica em Continuar para voltar a jogar.</p>':''}<button class="cta" data-k="5">Continuar</button><button class="ghost" data-k="c">Opções</button></div>`}
  else ov.hidden=true;
  if(ov.querySelector('.dots')){const dots=ov.querySelector('.dots'),row=dots.parentElement;if(dots.scrollWidth>row.clientWidth-60)dots.style.gap='0'}
@@ -667,7 +724,7 @@ const hot=window.claude?.hot;
 function boot(d){
  document.body.tabIndex=-1;grab();
  load();if(d&&d.best){Object.assign(st,d);if(!d.col)st.col=null}load2();
- hot?.snapshot(()=>({best:st.best,level:st.level,walls:st.walls,sound:st.sound,pad:st.pad,cover:st.cover,col:st.col,players:st.players,player:st.player,scores:st.scores,gm:st.gm,ctl:st.ctl,pins:st.pins}));
+ hot?.snapshot(()=>({best:st.best,level:st.level,walls:st.walls,sound:st.sound,pad:st.pad,cover:st.cover,col:st.col,players:st.players,player:st.player,scores:st.scores,gm:st.gm,ctl:st.ctl,pins:st.pins,admin:st.admin}));
  ui();fit();requestAnimationFrame(loop);
 }
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
