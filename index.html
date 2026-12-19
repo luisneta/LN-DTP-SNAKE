@@ -184,7 +184,7 @@ const PRESETS=[
 ];
 const PAL=['#ffffff','#14161b','#2a4bd7','#0d7a55','#064e3b','#c24e0c','#fb923c','#fde047','#c4306a','#6b3fd1','#ff5a3c','#b8cf8a','#2d3a1e','#8aa2ff'];
 const PARTS=[['bg','Fundo'],['card','Tabuleiro'],['snake','Cobra'],['food','Comida'],['bonus','Bónus']];
-const VERSAO_JOGO=10;
+const VERSAO_JOGO=11;
 const BONUS_MS=6000;
 const SPD=[0,180,150,125,105,88,74,62,52,43];
 const PADC=1.2;
@@ -199,41 +199,127 @@ const key=()=>(st.gm==='classico'?'':st.gm)+st.level+(usesWalls()&&st.walls?'p':
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mine=r=>(r.m||'classico')===st.gm&&r.lv===st.level&&(!usesWalls()||!!r.w===st.walls);
 const best=()=>st.player?st.scores.filter(r=>r.n===st.player&&mine(r)).reduce((m,r)=>Math.max(m,r.s),0):(st.best[key()]||0);
-let tab='nivel',rank=0,clrArm=false,perr='',afterPick=false;
-// códigos dos jogadores: só se guarda uma impressão do código, nunca o código em si
+let tab='nivel',rank=0,perr='',afterPick=false,flash='',adSel=-1,adArm='',adminTok=null;
+// ===== servidor partilhado (Supabase) =====
+// O jogo só chama funções do servidor; as tabelas não são acessíveis directamente.
+// Cada aparelho guarda a "sessão" dos jogadores com que entrou e uma fila de pontuações por enviar.
+const SB_URL='https://dfegdhybvopcwolzpthj.supabase.co',SB_KEY='sb_publishable_Kbyt_2ytEzcGNCCoyMmjwg_5IEREcxm';
+const net={players:[],tokens:{},queue:[],top:{},records:[],loaded:0,err:'',busy:false};
 const unlocked=new Set();let pin=null;
-function ph(n,c){let h=2166136261;for(const ch of n.toLowerCase()+'|'+c){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16)}
-let adminOk=false,adSel=-1,adArm='',flash='';
-const locked=n=>!!(n&&st.pins[n])&&!unlocked.has(n)&&!adminOk;
-function openPin(name,then,target){pin={name,then,buf:'',first:'',len:then[0]==='a'?6:4,target};perr='';view='pin';ui()}
-function pinDone(){
- const {name,then}=pin;
- const AK='#administrador';
- if(then==='aset1'){pin.first=pin.buf;pin.buf='';pin.then='aset2';perr='';return ui()}
- if(then==='aset2'){if(pin.buf===pin.first){st.admin=ph(AK,pin.buf);meta().adminTs=Date.now();adminOk=true;save();dbxSoon();pin=null;perr='';view='admin';return ui()}
-  pin.buf='';pin.first='';pin.then='aset1';perr='Os códigos não eram iguais. Escolhe de novo.';return ui()}
- if(then==='alogin'||then==='aforgot'){
-  if(ph(AK,pin.buf)!==st.admin){pin.buf='';perr='Código de administrador errado.';try{navigator.vibrate&&navigator.vibrate(80)}catch(e){};return ui()}
-  if(then==='alogin'){adminOk=true;pin=null;perr='';view='admin';return ui()}
-  const n=pin.target;delete st.pins[n];meta().pinTs[n]=Date.now();unlocked.add(n);save();dbxSoon();pin=null;perr='';flash='O código de '+n+' foi retirado. Pode criar um novo.';view='players';return ui()}
- if(then==='set1'){pin.first=pin.buf;pin.buf='';pin.then='set2';perr='';return ui()}
- if(then==='set2'){if(pin.buf===pin.first){st.pins[name]=ph(name,pin.buf);meta().pinTs[name]=Date.now();unlocked.add(name);save();dbxSoon();pin=null;perr='';view='players';return ui()}
-  pin.buf='';pin.first='';pin.then='set1';perr='Os códigos não eram iguais. Escolhe de novo.';return ui()}
- if(ph(name,pin.buf)!==st.pins[name]){pin.buf='';perr='Código errado. Tenta outra vez.';try{navigator.vibrate&&navigator.vibrate(80)}catch(e){};return ui()}
- unlocked.add(name);perr='';pin=null;
- if(then==='select'){st.player=name;save();if(afterPick){afterPick=false;view=null;return start()}view=null;return ui()}
- if(then==='play'){view=null;return start()}
- if(then==='remove'){delPlayer(name);view='players';return ui()}
- if(then==='setOld'){return openPin(name,'set1')}
- if(then==='off'){delete st.pins[name];meta().pinTs[name]=Date.now();save();dbxSoon();view='players';return ui()}
- if(then==='clear'){clearMine(name);view='scores';return ui()}
+function netLoad(){try{const d=JSON.parse(localStorage.getItem('snake-net')||'{}');for(const k of['players','tokens','queue','top','records','loaded'])if(d[k]!=null)net[k]=d[k]}catch(e){}}
+function netSave(){try{localStorage.setItem('snake-net',JSON.stringify({players:net.players,tokens:net.tokens,queue:net.queue,top:net.top,records:net.records,loaded:net.loaded}))}catch(e){}}
+async function rpc(fn,args){
+ const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+ if(!r.ok)throw new Error('HTTP '+r.status);
+ return r.json();
 }
-function delPlayer(n){st.players=st.players.filter(x=>x!==n);delete st.pins[n];const m=meta();m.delP[n]=Date.now();m.pinTs[n]=Date.now();if(st.player===n)st.player=st.players[0]||'';save();dbxSoon()}
-function clearMine(n){st.scores=st.scores.filter(r=>r.n!==n);meta().clr[n]=Date.now();clrArm=false;save();dbxSoon()}
-function tryStart(){if(locked(st.player))return openPin(st.player,'play');start()}
+const ERR={NOME_EXISTE:'Esse nome já existe. Se é teu, toca nele na lista.',NOME_INVALIDO:'O nome tem de ter entre 1 e 16 letras.',CODIGO_INVALIDO:'O código tem de ter 4 algarismos.',CODIGO_ERRADO:'Código errado. Tenta outra vez.',BLOQUEADO:'Demasiadas tentativas erradas. Espera uns minutos e tenta outra vez.',NAO_EXISTE:'Esse jogador já não existe.',SESSAO:'Este aparelho tem de voltar a entrar com esse jogador.',LIMITE:'Já há demasiados jogadores.',DADOS_INVALIDOS:'Dados inválidos.',SEM_ADMIN:'O administrador ainda não foi configurado no servidor.',ACCAO_INVALIDA:'Acção inválida.'};
+function errMsg(e){if(e&&e.err)return ERR[e.err]||e.err;const m=String(e&&e.message||e);return e instanceof TypeError||/HTTP|fetch|Load|network/i.test(m)?'Sem ligação ao servidor. Verifica a internet.':m}
+const tokOf=n=>n&&net.tokens[n.toLowerCase()]?.token;
+const hasPin=n=>!!net.players.find(p=>p.name===n)?.has_pin;
+const topKey=()=>st.gm+st.level+(usesWalls()&&st.walls?'p':'');
+async function refreshPlayers(){
+ try{
+  const l=await rpc('snake_players_list');
+  net.players=l.map(p=>({name:p.name,has_pin:!!p.has_pin}));net.loaded=Date.now();net.err='';
+  for(const k in net.tokens)if(!net.players.some(p=>p.name.toLowerCase()===k))delete net.tokens[k];
+  if(st.player&&!net.players.some(p=>p.name===st.player)){st.player='';save()}
+  netSave();
+ }catch(e){net.err=errMsg(e)}
+}
+async function flushQueue(){
+ if(!net.queue.length)return;
+ const keep=[];
+ for(const q of net.queue){
+  const t=tokOf(q.n);if(!t)continue;
+  try{
+   const r=await rpc('snake_submit',{p_token:t,p_id:q.id,p_score:q.s,p_mode:q.m,p_level:q.lv,p_walls:!!q.w,p_played_at:new Date(q.d).toISOString()});
+   if(!r.ok&&r.err==='SESSAO')delete net.tokens[q.n.toLowerCase()];
+  }catch(e){keep.push(q)}
+ }
+ net.queue=keep;netSave();
+}
+async function loadScores(){
+ try{
+  const[lv,all,rec]=await Promise.all([rpc('snake_top',{p_mode:st.gm,p_level:st.level,p_walls:usesWalls()&&st.walls,p_limit:10}),rpc('snake_top',{p_limit:10}),rpc('snake_records')]);
+  net.top[topKey()]=lv;net.top.all=all;net.records=rec;net.err='';netSave();
+ }catch(e){net.err=errMsg(e)}
+}
+async function sync(full){
+ if(net.busy)return;net.busy=true;
+ try{await flushQueue();await refreshPlayers();if(full)await loadScores()}catch(e){net.err=errMsg(e)}
+ net.busy=false;
+ if(mode!=='play'&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))ui();else hud();
+}
+function openPin(name,then,extra){pin={name,then,buf:'',first:'',old:null,len:then[0]==='a'?6:4,...(extra||{})};perr='';view='pin';ui()}
+function choose(n){
+ st.player=n;save();perr='';
+ const go=afterPick||(pin&&pin.play);pin=null;afterPick=false;view=null;
+ if(go)return start();ui();
+}
+async function pick(n){
+ if(hasPin(n)&&!unlocked.has(n))return openPin(n,'login',{play:afterPick});
+ if(tokOf(n))return choose(n);
+ perr='A entrar…';ui();
+ try{
+  const r=await rpc('snake_login',{p_name:n,p_pin:null});
+  if(!r.ok){perr=errMsg(r);return ui()}
+  net.tokens[r.name.toLowerCase()]={name:r.name,token:r.token};netSave();choose(r.name);
+ }catch(e){perr=errMsg(e);ui()}
+}
+async function addPlayer(){
+ const v=($('pname')?.value||'').replace(/\s+/g,' ').trim().slice(0,16);
+ if(!v){perr='Escreve um nome primeiro.';ui();$('pname')?.focus();return}
+ if(net.players.some(p=>p.name.toLowerCase()===v.toLowerCase())){perr=ERR.NOME_EXISTE;return ui()}
+ perr='A criar…';ui();
+ try{
+  const r=await rpc('snake_create_player',{p_name:v,p_pin:null});
+  if(!r.ok){perr=errMsg(r);return ui()}
+  net.tokens[r.name.toLowerCase()]={name:r.name,token:r.token};net.players.push({name:r.name,has_pin:false});netSave();
+  unlocked.add(r.name);flash='Jogador criado. Em Jogador podes protegê-lo com um código.';choose(r.name);
+ }catch(e){perr=errMsg(e);ui()}
+}
+async function afterSet(r,msg){
+ if(!r.ok){pin.buf='';pin.first='';pin.then=hasPin(pin.name)?'old':'new1';perr=errMsg(r);return ui()}
+ const n=pin.name;pin=null;perr='';await refreshPlayers();unlocked.add(n);flash=msg;view='players';ui();
+}
+async function pinDone(){
+ const p=pin;if(!p)return;
+ const wait=m=>{perr=m;ui()};
+ try{
+  if(p.then==='login'){
+   wait('A verificar…');
+   const r=await rpc('snake_login',{p_name:p.name,p_pin:p.buf});
+   if(!r.ok){p.buf='';perr=errMsg(r);return ui()}
+   net.tokens[r.name.toLowerCase()]={name:r.name,token:r.token};netSave();unlocked.add(r.name);return choose(r.name);
+  }
+  if(p.then==='old'){
+   p.old=p.buf;p.buf='';
+   if(p.act==='remove'){wait('A tirar o código…');return afterSet(await rpc('snake_set_pin',{p_token:tokOf(p.name),p_old:p.old,p_new:null}),'Código retirado.')}
+   p.then='new1';perr='';return ui();
+  }
+  if(p.then==='new1'||p.then==='acode1'){p.first=p.buf;p.buf='';p.then=p.then==='new1'?'new2':'acode2';perr='';return ui()}
+  if(p.then==='new2'||p.then==='acode2'){
+   if(p.buf!==p.first){p.buf='';p.first='';p.then=p.then==='new2'?'new1':'acode1';perr='Os códigos não eram iguais. Escolhe de novo.';return ui()}
+   wait('A guardar…');
+   if(p.then==='new2')return afterSet(await rpc('snake_set_pin',{p_token:tokOf(p.name),p_old:p.old,p_new:p.buf}),'Código guardado.');
+   const r=await rpc('snake_admin',{p_token:adminTok,p_action:'change_code',p_code:p.buf});
+   pin=null;perr='';view='admin';flash=r.ok?'Código de administrador mudado.':errMsg(r);return ui();
+  }
+  if(p.then==='alogin'){
+   wait('A verificar…');
+   const r=await rpc('snake_admin_login',{p_code:p.buf});
+   if(!r.ok){p.buf='';perr=errMsg(r);return ui()}
+   adminTok=r.token;pin=null;perr='';
+   if(p.target){const x=await rpc('snake_admin',{p_token:adminTok,p_action:'clear_pin',p_name:p.target});await refreshPlayers();flash=x.ok?'O código de '+p.target+' foi retirado. Já pode entrar e criar um novo.':errMsg(x);view='players';return ui()}
+   view='admin';await refreshPlayers();return ui();
+  }
+ }catch(e){p.buf='';perr=errMsg(e);ui()}
+}
+function tryStart(){if(st.player&&hasPin(st.player)&&!unlocked.has(st.player))return openPin(st.player,'login',{play:true});start()}
 function save(){try{localStorage.setItem('snake-capa',JSON.stringify(st))}catch(e){}}
 const OLD_DEF={bg:'#2a4bd7',card:'#ffffff',snake:'#2a4bd7',food:'#ff5a3c',bonus:'#f5b301'};
-function load2(){if(typeof st.pad!=='boolean')st.pad=!matchMedia('(pointer: fine)').matches;if(typeof st.admin!=='string')st.admin='';if(!st.pins||typeof st.pins!=='object'||Array.isArray(st.pins))st.pins={};if(!MODES[st.gm])st.gm='classico';if(st.ctl!=='lados'&&st.ctl!=='arrastar')st.ctl='lados';if(!Array.isArray(st.players))st.players=[];if(!Array.isArray(st.scores))st.scores=[];st.players=st.players.filter(n=>typeof n==='string'&&n.trim()).slice(0,40);st.scores=st.scores.filter(r=>r&&typeof r.n==='string'&&Number.isFinite(r.s));if(typeof st.player!=='string'||!st.players.includes(st.player))st.player=st.players[0]||'';if(!st.col||typeof st.col!=='object'){const p=PRESETS[[1,2,3,4,5,6][st.cover]||0];st.col={...p[1]}}for(const[k]of PARTS)if(!/^#[0-9a-f]{6}$/i.test(st.col[k]||''))st.col[k]=PRESETS[0][1][k];if(!st.v2&&PARTS.every(([k])=>st.col[k].toLowerCase()===OLD_DEF[k])){st.col={...PRESETS[0][1]}}st.v2=1}
+function load2(){if(typeof st.pad!=='boolean')st.pad=!matchMedia('(pointer: fine)').matches;if(typeof st.admin!=='string')st.admin='';if(!st.pins||typeof st.pins!=='object'||Array.isArray(st.pins))st.pins={};if(!MODES[st.gm])st.gm='classico';if(st.ctl!=='lados'&&st.ctl!=='arrastar')st.ctl='lados';if(!Array.isArray(st.players))st.players=[];if(!Array.isArray(st.scores))st.scores=[];st.players=st.players.filter(n=>typeof n==='string'&&n.trim()).slice(0,20);st.scores=st.scores.filter(r=>r&&typeof r.n==='string'&&Number.isFinite(r.s));if(typeof st.player!=='string'||!st.players.includes(st.player))st.player=st.players[0]||'';if(!st.col||typeof st.col!=='object'){const p=PRESETS[[1,2,3,4,5,6][st.cover]||0];st.col={...p[1]}}for(const[k]of PARTS)if(!/^#[0-9a-f]{6}$/i.test(st.col[k]||''))st.col[k]=PRESETS[0][1][k];if(!st.v2&&PARTS.every(([k])=>st.col[k].toLowerCase()===OLD_DEF[k])){st.col={...PRESETS[0][1]}}st.v2=1}
 function load(){try{Object.assign(st,JSON.parse(localStorage.getItem('snake-capa')||'{}'))}catch(e){}if(!st.col||typeof st.col!=='object'){const p=PRESETS[[1,2,3,4,5,6][st.cover]||0];st.col={...p[1]}}for(const[k]of PARTS)if(!/^#[0-9a-f]{6}$/i.test(st.col[k]||''))st.col[k]=PRESETS[0][1][k]}
 
 function beep(f,d,type){
@@ -283,9 +369,10 @@ function over(){
  mode='over';const b=best();newBest=score>0&&score>b;
  if(!st.player&&score>b)st.best[key()]=score;
  if(score>0){
-  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),n:st.player||'Sem nome',s:score,lv:st.level,w:usesWalls()&&st.walls,m:st.gm,d:Date.now()};
-  st.scores.push(rec);st.scores.sort((a,b)=>b.s-a.s||a.d-b.d);st.scores=st.scores.slice(0,1000);dbxSoon();
-  rank=st.scores.filter(mine).indexOf(rec)+1;
+  const rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),n:st.player||'Sem nome',s:score,lv:st.level,w:usesWalls()&&st.walls,m:st.gm,d:Date.now()};
+  st.scores.push(rec);st.scores.sort((a,b)=>b.s-a.s||a.d-b.d);st.scores=st.scores.slice(0,300);
+  if(st.player&&tokOf(st.player)){net.queue.push(rec);netSave();sync(false)}
+  rank=0;
  }else rank=0;
  save();ui();
 }
@@ -329,7 +416,7 @@ function act(k){
  const menu=mode==='menu'||mode==='over';
  if(k==='2')turn(U);else if(k==='8')turn(D);else if(k==='4')turn(L);else if(k==='6')turn(Rt);
  else if(k==='again'){tryStart()}
- else if(k==='5'||k==='go'){if(mode==='over'&&k==='5')tryStart();else if(menu){view='players';afterPick=true;perr='';flash='';ui();if(!st.players.length)setTimeout(()=>$('pname')?.focus(),50)}else if(mode==='play'){mode='pause';ui()}else if(mode==='pause'){mode='play';ui()}}
+ else if(k==='5'||k==='go'){if(mode==='over'&&k==='5')tryStart();else if(menu){view='players';afterPick=true;perr='';flash='';ui();sync(false)}else if(mode==='play'){mode='pause';ui()}else if(mode==='pause'){mode='play';ui()}}
  else if(k==='c'){if(mode!=='dead'){view=null;mode='menu';fit();ui()}}
  else if(k==='lv-'){st.level=Math.max(1,st.level-1);save();ui()}
  else if(k==='lv+'){st.level=Math.min(9,st.level+1);save();ui()}
@@ -340,42 +427,31 @@ function act(k){
  else if(k==='modes'){view='modes';ui()}
  else if(k.startsWith('gm:')&&MODES[k.slice(3)]){st.gm=k.slice(3);played=false;save();ui()}
  else if(k==='ctl:lados'||k==='ctl:arrastar'){st.ctl=k.slice(4);played=false;save();ui()}
- else if(k==='players'){view='players';perr='';ui()}
- else if(k==='scores'){view='scores';clrArm=false;ui()}
+ else if(k==='players'){view='players';afterPick=false;perr='';flash='';ui();sync(false)}
+ else if(k==='scores'){view='scores';perr='';ui();sync(true)}
  else if(k.startsWith('tab:')){tab=k.slice(4);ui()}
- else if(k==='dbxv'&&adminOk){view='dbx';dbxErr='';dbxInfo='';dbxOffArm=false;if(!dbx&&!dbxPk)dbxStartAuth();else ui()}
- else if(k==='dbxnew'&&adminOk){dbxPk=null;dbxErr='';dbxStartAuth()}
- else if(k==='dbxgo'&&adminOk){const c=($('dbxcode')?.value||'').trim();if(!c){dbxErr='Cola primeiro o código que o Dropbox mostrou.';return ui()}dbxErr='';dbxInfo='A ligar…';ui();dbxFinish(c).catch(e=>{dbxInfo='';dbxErr=netErr(e);ui()})}
- else if(k==='dbxsync'&&adminOk){dbxInfo='';dbxSync()}
- else if(k==='dbxoff'&&adminOk){if(!dbxOffArm){dbxOffArm=true;return ui()}dbx=null;dbxPk=null;dbxOffArm=false;dbxSave();dbxInfo='Este aparelho deixou de estar ligado ao Dropbox. Os dados ficam guardados aqui.';ui()}
- else if(k==='admin'){flash='';adSel=-1;adArm='';if(!st.admin)openPin('administrador','aset1');else if(adminOk){view='admin';ui()}else openPin('administrador','alogin')}
- else if(k==='forgot'){if(pin&&st.admin){const n=pin.name;openPin('administrador','aforgot',n)}}
- else if(k.startsWith('ad:')&&adminOk){
-  const[,a,i]=k.split(':'),n=st.players[+i];
-  const twice=()=>{if(adArm!==k){adArm=k;ui();return false}adArm='';return true};
-  if(a==='sel'){adSel=adSel===+i?-1:+i;adArm='';ui()}
-  else if(a==='unpin'&&n){delete st.pins[n];meta().pinTs[n]=Date.now();save();dbxSoon();ui()}
-  else if(a==='del'&&n){if(twice()){delPlayer(n);adSel=-1;ui()}}
-  else if(a==='clr'&&n){if(twice()){clearMine(n);ui()}}
-  else if(a==='clrall'){if(twice()){st.scores=[];st.best={};meta().clr['*']=Date.now();save();dbxSoon();ui()}}
-  else if(a==='code'){openPin('administrador','aset1')}
-  else if(a==='out'){adminOk=false;view=null;ui()}
- }
- else if(k==='add'){const inp=$('pname'),v=(inp?.value||'').replace(/\s+/g,' ').trim().slice(0,16);
-  if(!v){perr='Escreve um nome primeiro.';ui();$('pname')?.focus();return}
-  const ex=st.players.find(n=>n.toLowerCase()===v.toLowerCase());
-  if(ex){st.player=ex}else{if(st.players.length>=40){perr='Máximo de 40 jogadores. Pede ao administrador para remover um.';ui();return}st.players.push(v);meta().created[v]=Date.now();st.player=v;dbxSoon()}
-  perr='';save();if(afterPick){afterPick=false;view=null;start()}else ui()}
- else if(k.startsWith('pl')&&/^pl\d+$/.test(k)){const n=st.players[+k.slice(2)]||'';if(locked(n))return openPin(n,'select');st.player=n;save();if(afterPick){afterPick=false;view=null;start()}else{view=null;ui()}}
- else if(k.startsWith('rm')&&/^rm\d+$/.test(k)){const n=st.players[+k.slice(2)];if(locked(n))return openPin(n,'remove');delPlayer(n);ui()}
+ else if(/^pl\d+$/.test(k)){const p=net.players[+k.slice(2)];if(p)pick(p.name)}
+ else if(k==='add'){addPlayer()}
  else if(k==='anon'){st.player='';afterPick=false;view=null;save();start()}
- else if(k==='pinset'){const n=st.player;if(!n)return;openPin(n,st.pins[n]?'setOld':'set1')}
- else if(k==='pinoff'){const n=st.player;if(n&&st.pins[n])openPin(n,'off')}
+ else if(k==='pinset'){const n=st.player;if(n&&tokOf(n))openPin(n,hasPin(n)?'old':'new1',{act:'change'})}
+ else if(k==='pinoff'){const n=st.player;if(n&&tokOf(n)&&hasPin(n))openPin(n,'old',{act:'remove'})}
  else if(/^pd\d$/.test(k)){if(pin&&pin.buf.length<pin.len){pin.buf+=k[2];perr='';if(pin.buf.length===pin.len)setTimeout(pinDone,120);ui()}}
  else if(k==='pdel'){if(pin){pin.buf=pin.buf.slice(0,-1);ui()}}
- else if(k==='pcancel'){const back=!pin?null:pin.then==='clear'?'scores':pin.then==='play'?null:(pin.then[0]==='a'&&pin.then!=='aforgot'&&adminOk)?'admin':'players';pin=null;perr='';view=back;if(afterPick&&!back)afterPick=false;ui()}
- else if(k==='clrme'){const n=st.player;if(!n)return;if(locked(n))return openPin(n,'clear');if(!clrArm){clrArm=true;ui()}else{clearMine(n);ui()}}
- else if(k==='clr'){if(!clrArm){clrArm=true;ui()}else{st.scores=[];st.best={};meta().clr['*']=Date.now();clrArm=false;save();dbxSoon();ui()}}
+ else if(k==='pcancel'){const p=pin;pin=null;perr='';view=!p?null:p.then.startsWith('acode')?'admin':p.play?null:'players';ui()}
+ else if(k==='forgot'){if(pin)openPin('administrador','alogin',{target:pin.name})}
+ else if(k==='admin'){flash='';perr='';adSel=-1;adArm='';if(adminTok){view='admin';ui();sync(false)}else openPin('administrador','alogin',{})}
+ else if(k.startsWith('ad:')&&adminTok){
+  const[,a,i]=k.split(':'),n=net.players[+i]?.name;
+  const twice=()=>{if(adArm!==k){adArm=k;ui();return false}adArm='';return true};
+  const run=async(action,name,ok)=>{perr='A tratar…';ui();try{const r=await rpc('snake_admin',{p_token:adminTok,p_action:action,p_name:name});if(!r.ok&&r.err==='SESSAO'){adminTok=null;perr='';return openPin('administrador','alogin',{})}flash=r.ok?ok:errMsg(r);perr='';await refreshPlayers();ui()}catch(e){perr=errMsg(e);ui()}};
+  if(a==='sel'){adSel=adSel===+i?-1:+i;adArm='';ui()}
+  else if(a==='unpin'&&n)run('clear_pin',n,'O código de '+n+' foi retirado.');
+  else if(a==='del'&&n){if(twice()){adSel=-1;run('delete_player',n,n+' foi removido.')}}
+  else if(a==='clr'&&n){if(twice())run('clear_scores',n,'As pontuações de '+n+' foram apagadas.')}
+  else if(a==='clrall'){if(twice())run('clear_scores',null,'Todas as pontuações foram apagadas.')}
+  else if(a==='code')openPin('administrador','acode1',{});
+  else if(a==='out'){rpc('snake_admin',{p_token:adminTok,p_action:'logout'}).catch(()=>{});adminTok=null;view=null;ui()}
+ }
  else if(k==='done'){view=null;afterPick=false;flash='';ui()}
  else if(k.startsWith('pre')){st.col={...PRESETS[+k.slice(3)][1]};save();ui()}
  else if(k.startsWith('c:')){const[,f,v]=k.split(':');st.col[f]=v;save();ui()}
@@ -434,71 +510,61 @@ function ui(){
   ${st.gm==='livre'||st.gm==='espiral'?`<p class="sub" style="text-align:left">Controlo</p><div class="seg"><button class="${st.ctl==='lados'?'sel':''}" data-k="ctl:lados">Lados: manter o dedo</button><button class="${st.ctl==='arrastar'?'sel':''}" data-k="ctl:arrastar">Arrastar o dedo</button></div>`:''}
  </div>`}
  else if(view==='pin'&&pin&&(mode==='menu'||mode==='over')){
-  const T={aset1:'Escolhe um código de administrador com 6 algarismos',aset2:'Escreve o mesmo código outra vez',alogin:'Código de administrador',aforgot:`Código de administrador, para retirar o código de ${esc(pin.target||'')}`,select:`Escreve o código de ${esc(pin.name)}`,play:`Escreve o código de ${esc(pin.name)} para jogar`,remove:`Para remover ${esc(pin.name)}, escreve o código`,setOld:`Escreve o código actual de ${esc(pin.name)}`,set1:`Escolhe um código de 4 algarismos para ${esc(pin.name)}`,set2:'Escreve o mesmo código outra vez',off:`Para tirar o código de ${esc(pin.name)}, escreve-o`,clear:`Para apagar as pontuações de ${esc(pin.name)}, escreve o código`};
+  const n=esc(pin.name),T={login:`Escreve o código de ${n}`,old:pin.act==='remove'?`Para tirar o código de ${n}, escreve-o`:`Escreve o código actual de ${n}`,new1:`Escolhe um código de 4 algarismos para ${n}`,new2:'Escreve o mesmo código outra vez',alogin:pin.target?`Código de administrador, para retirar o código de ${esc(pin.target)}`:'Código de administrador',acode1:'Novo código de administrador, com 6 algarismos',acode2:'Escreve o mesmo código outra vez'};
   ov.hidden=false;ov.innerHTML=`<div class="panel">
   <div class="ctitle"><h2>Código</h2><button class="ghost" data-k="pcancel">Cancelar</button></div>
   <p class="sub" style="font-size:17px">${T[pin.then]}</p>
-  <div class="d4">${Array.from({length:pin.len},(_,i)=>i).map(i=>`<i class="${i<pin.buf.length?'f':''}"></i>`).join('')}</div>
+  <div class="d4">${Array.from({length:pin.len},(_,i)=>`<i class="${i<pin.buf.length?'f':''}"></i>`).join('')}</div>
   <p class="err" role="alert" style="text-align:center">${esc(perr)}</p>
-  ${st.admin&&pin.then[0]!=='a'&&pin.then!=='set1'&&pin.then!=='set2'?'<button class="ghost" data-k="forgot" style="order:9">Esqueci-me do código</button>':''}
   <div class="kp">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-k="pd${d}">${d}</button>`).join('')}<span></span><button data-k="pd0">0</button><button data-k="pdel" aria-label="Apagar">⌫</button></div>
+  ${pin.then==='login'||pin.then==='old'?'<button class="ghost" data-k="forgot">Esqueci-me do código</button>':''}
  </div>`}
- else if(view==='dbx'&&adminOk&&(mode==='menu'||mode==='over')){
-  ov.hidden=false;ov.innerHTML=`<div class="panel" style="text-align:left">
-  <div class="ctitle"><h2>Dropbox</h2><button class="ghost" data-k="admin">Voltar</button></div>
-  ${dbx?`<p class="sub" style="text-align:left">Este aparelho está ligado. Jogadores, códigos, administração e pontuações são partilhados por todos os aparelhos ligados.</p>
-   <div class="list"><div class="row"><span>Última sincronização</span><b>${dbxBusy?'a sincronizar…':hhmm(dbxLast)}</b></div></div>
-   <button class="cta" data-k="dbxsync">Sincronizar agora</button>
-   <button class="ghost" data-k="dbxoff" style="color:#d92d20">${dbxOffArm?'Tocar de novo para desligar':'Desligar este aparelho'}</button>`
-  :`<p class="sub" style="text-align:left">Liga este aparelho uma vez. O jogo só tem acesso à pasta da app, dentro de Apps no teu Dropbox.</p>
-   <div class="list"><div class="crow"><span><b>1.</b> Abre o Dropbox, entra na tua conta e carrega em <b>Permitir</b>.</span>${dbxPk?`<a class="cta" style="display:grid;place-items:center;text-decoration:none" href="${esc(dbxPk.url)}" target="_blank" rel="noopener">Abrir o Dropbox</a>`:'<p class="sub">A preparar…</p>'}</div>
-   <div class="crow"><span><b>2.</b> O Dropbox mostra um código. Copia-o, volta aqui e cola-o.</span><div class="add"><input id="dbxcode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código do Dropbox" aria-label="Código do Dropbox"><button data-k="dbxgo">Ligar</button></div></div></div>
-   <button class="ghost" data-k="dbxnew" style="color:var(--sub)">Gerar um pedido novo</button>`}
-  ${dbxInfo?`<p class="sub" role="status" style="text-align:left;color:var(--acc)">${esc(dbxInfo)}</p>`:''}
-  <p class="err" role="alert">${esc(dbxErr)}</p>
- </div>`}
- else if(view==='admin'&&adminOk&&(mode==='menu'||mode==='over')){
-  const cnt=n=>st.scores.filter(r=>r.n===n).length,arm=k=>adArm===k;
+ else if(view==='admin'&&adminTok&&(mode==='menu'||mode==='over')){
+  const arm=k=>adArm===k;
   ov.hidden=false;ov.innerHTML=`<div class="panel" style="text-align:left">
   <div class="ctitle"><h2>Administração</h2><button class="ghost" data-k="ad:out">Sair</button></div>
-  <p class="sub" style="text-align:left">Toca num jogador para ver o que podes fazer.</p>
-  <div class="list">${st.players.length?st.players.map((n,i)=>`<div class="arow"><button class="pn" data-k="ad:sel:${i}" style="padding:0 14px">${esc(n)}${st.pins[n]?LOCK:''}<small style="margin-left:auto;color:var(--sub)">${cnt(n)} jogos</small></button>
-   ${adSel===i?`<div class="acts">${st.pins[n]?`<button data-k="ad:unpin:${i}">Tirar código</button>`:''}<button data-k="ad:clr:${i}">${arm('ad:clr:'+i)?'Confirmar':'Apagar pontuações'}</button><button data-k="ad:del:${i}" class="warn">${arm('ad:del:'+i)?'Confirmar':'Remover'}</button></div>`:''}</div>`).join(''):'<p class="empty">Ainda não há jogadores.</p>'}</div>
+  <p class="sub" style="text-align:left">Vale para todos os aparelhos. Toca num jogador para ver o que podes fazer.</p>
+  <div class="list">${net.players.length?net.players.map((p,i)=>`<div class="arow"><button class="pn" data-k="ad:sel:${i}" style="padding:0 14px">${esc(p.name)}${p.has_pin?LOCK:''}</button>
+   ${adSel===i?`<div class="acts">${p.has_pin?`<button data-k="ad:unpin:${i}">Tirar código</button>`:''}<button data-k="ad:clr:${i}">${arm('ad:clr:'+i)?'Confirmar':'Apagar pontuações'}</button><button data-k="ad:del:${i}" class="warn">${arm('ad:del:'+i)?'Confirmar':'Remover'}</button></div>`:''}</div>`).join(''):'<p class="empty">Ainda não há jogadores.</p>'}</div>
   <div class="list">
-   <div class="row"><span>Dropbox<small style="display:block;color:var(--sub);font-size:13px">${dbx?'Ligado · '+hhmm(dbxLast):'Não ligado'}</small></span><button class="ghost" data-k="dbxv">${dbx?'Ver':'Ligar'} ›</button></div>
    <div class="row"><span>Código de administrador</span><button class="ghost" data-k="ad:code">Mudar</button></div>
    <div class="row"><span>Todas as pontuações</span><button class="ghost" data-k="ad:clrall" style="color:#d92d20">${arm('ad:clrall')?'Confirmar':'Apagar'}</button></div>
   </div>
+  ${flash?`<p class="sub" role="status" style="text-align:left;color:var(--acc)">${esc(flash)}</p>`:''}
+  <p class="err" role="alert">${esc(perr)}</p>
  </div>`}
- else if(view==='players'&&(mode==='menu'||mode==='over')){ov.hidden=false;ov.innerHTML=`<div class="panel" style="text-align:left">
+ else if(view==='players'&&(mode==='menu'||mode==='over')){
+  const P=net.players,me=st.player&&tokOf(st.player)?st.player:'';
+  ov.hidden=false;ov.innerHTML=`<div class="panel" style="text-align:left">
   <div class="ctitle"><h2>${afterPick?'Quem vai jogar?':'Jogadores'}</h2><button class="ghost" data-k="done">${afterPick?'Cancelar':'Concluído'}</button></div>
-  ${afterPick&&st.players.length?'<p class="sub" style="text-align:left">Toca no teu nome para começar, ou cria um jogador novo.</p>':''}
-  ${st.players.length?`<div class="list">${st.players.map((n,i)=>`<div class="prow"><button class="pn${n===st.player?' sel':''}" data-k="pl${i}"><i></i>${esc(n)}${st.pins[n]?LOCK:''}</button></div>`).join('')}</div>`:'<p class="sub">Ainda não há jogadores. Escreve o teu nome para a pontuação ficar registada.</p>'}
+  ${afterPick&&P.length?'<p class="sub" style="text-align:left">Toca no teu nome para começar, ou cria um jogador novo.</p>':''}
+  ${P.length?`<div class="list">${P.map((p,i)=>`<div class="prow"><button class="pn${p.name===st.player?' sel':''}" data-k="pl${i}"><i></i>${esc(p.name)}${p.has_pin?LOCK:''}</button></div>`).join('')}</div>`:`<p class="sub">${net.busy?'A carregar os jogadores…':net.err?'':'Ainda não há jogadores. Escreve o teu nome para começar.'}</p>`}
+  ${net.err&&!P.length?`<p class="err">${esc(net.err)}</p>`:''}
   <div class="add"><input id="pname" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Novo jogador" aria-label="Nome do novo jogador"><button data-k="add">Adicionar</button></div>
   <p class="err" role="alert">${esc(perr)}</p>
-  ${st.player&&!afterPick?`<div class="list"><div class="row"><span>${st.pins[st.player]?'Código de '+esc(st.player):'Proteger '+esc(st.player)}</span><span style="display:flex;gap:4px">${st.pins[st.player]?'<button class="ghost" data-k="pinset">Mudar</button><button class="ghost" data-k="pinoff" style="color:#d92d20">Tirar</button>':'<button class="ghost" data-k="pinset">Criar código ›</button>'}</span></div></div>`:''}
+  ${me&&!afterPick?`<div class="list"><div class="row"><span>${hasPin(me)?'Código de '+esc(me):'Proteger '+esc(me)}</span><span style="display:flex;gap:4px">${hasPin(me)?'<button class="ghost" data-k="pinset">Mudar</button><button class="ghost" data-k="pinoff" style="color:#d92d20">Tirar</button>':'<button class="ghost" data-k="pinset">Criar código ›</button>'}</span></div></div>`:''}
   ${flash?`<p class="sub" role="status" style="text-align:left;color:var(--acc)">${esc(flash)}</p>`:''}
-  ${afterPick?'<button class="ghost" data-k="anon">Jogar sem nome</button>':''}
+  ${afterPick?'<button class="ghost" data-k="anon">Jogar sem nome (não entra na tabela)</button>':''}
   <button class="ghost" data-k="admin" style="color:var(--sub)">Administração (adulto) ›</button>
  </div>`}
  else if(view==='scores'&&(mode==='menu'||mode==='over')){
-  const list=(tab==='nivel'?st.scores.filter(mine):st.scores).slice(0,10);
-  const names=[...new Set([...st.players,...st.scores.map(r=>r.n)])];
-  const MK=Object.keys(MODES),SH={classico:'Clássico',orbita:'Órbita',livre:'Livre',espiral:'Espiral'};
-  const bestOf=(n,m)=>st.scores.filter(r=>r.n===n&&(r.m||'classico')===m).sort((a,b)=>b.s-a.s)[0];
-  const colTop=Object.fromEntries(MK.map(m=>[m,Math.max(0,...st.scores.filter(r=>(r.m||'classico')===m).map(r=>r.s))]));
-  const recRows=names.map(n=>({n,c:MK.map(m=>bestOf(n,m))})).sort((a,b)=>b.c.reduce((t,x)=>t+(x?x.s:0),0)-a.c.reduce((t,x)=>t+(x?x.s:0),0));
-  const recHTML=`<div class="list rec"><div class="rr"><span>Jogador</span>${MK.map(m=>`<span>${SH[m]}</span>`).join('')}</div>${recRows.length?recRows.map(r=>`<div class="rr${r.n===st.player?' me':''}"><span class="n">${esc(r.n)}</span>${r.c.map((x,j)=>x?`<span class="${x.s===colTop[MK[j]]?'top':''}"><b>${x.s}</b><small>nível ${x.lv}</small></span>`:'<span><small>–</small></span>').join('')}</div>`).join(''):''}</div>${recRows.length?'':'<p class="empty">Ainda não há recordes.</p>'}`;
   const dt=d=>new Date(d).toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'});
+  const list=tab==='nivel'?(net.top[topKey()]||[]):(net.top.all||[]);
+  const MK=Object.keys(MODES),R=net.records||[];
+  const names=[...new Set(R.map(r=>r.name))];
+  const cell=(n,m)=>R.find(r=>r.name===n&&r.mode===m);
+  const colTop=Object.fromEntries(MK.map(m=>[m,Math.max(0,...R.filter(r=>r.mode===m).map(r=>r.score))]));
+  const rows=names.map(n=>({n,c:MK.map(m=>cell(n,m))})).sort((a,b)=>b.c.reduce((t,x)=>t+(x?x.score:0),0)-a.c.reduce((t,x)=>t+(x?x.score:0),0));
+  const recHTML=rows.length?`<div class="list rec"><div class="rr"><span>Jogador</span>${MK.map(m=>`<span>${MODES[m].n}</span>`).join('')}</div>${rows.map(r=>`<div class="rr${r.n===st.player?' me':''}"><span class="n">${esc(r.n)}</span>${r.c.map((x,j)=>x?`<span class="${x.score===colTop[MK[j]]?'top':''}"><b>${x.score}</b><small>nível ${x.level}</small></span>`:'<span><small>–</small></span>').join('')}</div>`).join('')}</div><p class="sub" style="text-align:left;font-size:14px">O melhor de cada jogador em cada modo. A cor destaca o recorde de cada modo.</p>`:'<p class="empty">Ainda não há recordes.</p>';
+  const status=net.busy?'A actualizar…':net.err?net.err+' A mostrar os últimos dados guardados.':'Pontuações de todos os jogadores.';
   ov.hidden=false;ov.innerHTML=`<div class="panel" style="text-align:left">
   <div class="ctitle"><h2>Pontuações</h2><button class="ghost" data-k="done">Concluído</button></div>
-  ${dbx?`<p class="sub" style="text-align:left;font-size:13px">Partilhadas por todos os aparelhos · actualizadas às ${hhmm(dbxLast)}</p>`:'<p class="sub" style="text-align:left;font-size:13px">Só deste aparelho</p>'}
+  <p class="sub" style="text-align:left;font-size:13px">${esc(status)}${net.queue.length?` ${net.queue.length} por enviar.`:''}</p>
   <div class="seg"><button class="${tab==='nivel'?'sel':''}" data-k="tab:nivel">Este nível</button><button class="${tab==='todas'?'sel':''}" data-k="tab:todas">Todas</button><button class="${tab==='recordes'?'sel':''}" data-k="tab:recordes">Recordes</button></div>
-  ${tab==='recordes'?recHTML+'<p class="sub" style="text-align:left;font-size:14px">O melhor de cada jogador em cada modo. A cor destaca o recorde de cada modo.</p>':`${tab==='nivel'?`<p class="sub" style="text-align:left;font-size:14px">${MODES[st.gm].n}, nível ${st.level}${usesWalls()&&st.walls?', com paredes':''}</p>`:''}<div class="list tbl">${list.length?list.map((r,i)=>`<div class="tr${r.n===st.player?' me':''}"><span class="p">${i+1}</span><span class="n">${esc(r.n)}<small>${MODES[r.m||'classico'].n}, nível ${r.lv}${r.w?', paredes':''} · ${dt(r.d)}</small></span><span class="s">${r.s}</span></div>`).join(''):'<p class="empty">Ainda não há pontuações aqui.</p>'}</div>`}
-  ${!st.scores.length?'':Object.keys(st.pins).length?(st.player&&st.scores.some(r=>r.n===st.player)?`<button class="ghost" data-k="clrme" style="color:#d92d20">${clrArm?'Tocar de novo para apagar':'Apagar as pontuações de '+esc(st.player)}</button>`:''):`<button class="ghost" data-k="clr" style="color:#d92d20">${clrArm?'Tocar de novo para apagar tudo':'Apagar pontuações'}</button>`}
+  ${tab==='recordes'?recHTML:`${tab==='nivel'?`<p class="sub" style="text-align:left;font-size:14px">${MODES[st.gm].n}, nível ${st.level}${usesWalls()&&st.walls?', com paredes':''}</p>`:''}<div class="list tbl">${list.length?list.map((r,i)=>`<div class="tr${r.name===st.player?' me':''}"><span class="p">${i+1}</span><span class="n">${esc(r.name)}<small>${MODES[r.mode]?.n||r.mode}, nível ${r.level}${r.walls?', paredes':''} · ${dt(r.played_at)}</small></span><span class="s">${r.score}</span></div>`).join(''):'<p class="empty">Ainda não há pontuações aqui.</p>'}</div>`}
  </div>`}
  else if(mode==='menu'){ov.hidden=false;ov.innerHTML=`<div class="panel"><h1 class="nm">LN_DTP_Snake</h1><p class="sub">${MODES[st.gm].n} · melhor ${best()} neste nível</p>${opts}<button class="cta" data-k="go">Jogar</button>${KB?'<p class="sub" style="font-size:14px">Setas ou WASD para virar · Espaço para pausar · Enter para jogar</p>':''}<p class="sub" style="font-size:12px;opacity:.8">Versão ${VERSAO_JOGO}</p></div>`}
- else if(mode==='over'){ov.hidden=false;ov.innerHTML=`<div class="panel"><p class="sub">${st.player?esc(st.player):'Pontos'}</p><div class="big">${score}</div>${newBest?`<span class="badge">Novo recorde${st.player?' de '+esc(st.player):''}</span>`:`<p class="sub">Melhor ${best()}</p>`}${rank?`<p class="sub">${rank}.º lugar · ${MODES[st.gm].n}, nível ${st.level}</p>`:''}<button class="cta" data-k="again">Jogar outra vez</button><button class="ghost" data-k="scores">Ver pontuações</button><button class="ghost" data-k="c">Opções</button></div>`}
+ else if(mode==='over'){ov.hidden=false;ov.innerHTML=`<div class="panel"><p class="sub">${st.player?esc(st.player):'Pontos'}</p><div class="big">${score}</div>${newBest?`<span class="badge">Novo recorde${st.player?' de '+esc(st.player):''}</span>`:`<p class="sub">Melhor ${best()}</p>`}${!st.player&&score>0?'<p class="sub">Jogaste sem nome: esta pontuação não entra na tabela.</p>':''}<button class="cta" data-k="again">Jogar outra vez</button><button class="ghost" data-k="scores">Ver pontuações</button><button class="ghost" data-k="c">Opções</button></div>`}
  else if(mode==='pause'){ov.hidden=false;ov.innerHTML=`<div class="panel"><h1>Pausa</h1>${blurred?'<p class="sub">O jogo deixou de receber o teclado. Clica em Continuar para voltar a jogar.</p>':''}<button class="cta" data-k="5">Continuar</button><button class="ghost" data-k="c">Opções</button></div>`}
  else ov.hidden=true;
  if(ov.querySelector('.dots')){const dots=ov.querySelector('.dots'),row=dots.parentElement;if(dots.scrollWidth>row.clientWidth-60)dots.style.gap='0'}
@@ -726,7 +792,7 @@ document.addEventListener('dblclick',e=>e.preventDefault());
 const KM={ArrowUp:'2',w:'2',ArrowDown:'8',s:'8',ArrowLeft:'4',a:'4',ArrowRight:'6',d:'6',' ':'5',Enter:'5',p:'5',Escape:'c'};
 const KM2={ArrowUp:'2',ArrowDown:'8',ArrowLeft:'4',ArrowRight:'6',W:'2',S:'8',A:'4',D:'6'};
 document.addEventListener('keydown',e=>{
- if(e.target.closest&&e.target.closest('input')){if(e.key==='Enter'&&e.target.id==='pname'){e.preventDefault();act('add')}if(e.key==='Enter'&&e.target.id==='dbxcode'){e.preventDefault();act('dbxgo')}return}
+ if(e.target.closest&&e.target.closest('input')){if(e.key==='Enter'&&e.target.id==='pname'){e.preventDefault();act('add')}return}
  if(view==='pin'&&pin){if(/^[0-9]$/.test(e.key)){e.preventDefault();act('pd'+e.key)}else if(e.key==='Backspace'){e.preventDefault();act('pdel')}else if(e.key==='Escape'){act('pcancel')}return}
  const k=KM[e.key]||KM2[e.key];if(!k)return;
  e.preventDefault();
@@ -737,123 +803,20 @@ addEventListener('blur',()=>{if(mode==='play'){mode='pause';blurred=true;ui()}})
 addEventListener('focus',()=>{blurred=false;if(mode==='pause')ui()});
 function grab(){try{window.focus();document.body.focus({preventScroll:true})}catch(e){}}
 document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('input,label')))grab()},true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'){mode='pause';ui()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'){mode='pause';ui()}if(!document.hidden&&mode!=='play')sync(false)});
+addEventListener('online',()=>sync(false));
 const ro=new ResizeObserver(fit);ro.observe(stage);
 document.addEventListener('input',e=>{const f=e.target.dataset?.f;if(f&&/^#[0-9a-f]{6}$/i.test(e.target.value)){st.col[f]=e.target.value;save();colours()}});
 document.addEventListener('change',e=>{if(e.target.dataset?.f)ui()});
 
 const hot=window.claude?.hot;
-// ===== sincronização com o Dropbox =====
-// Um único ficheiro, dados.json, na pasta da app (dentro de Apps no Dropbox). Cada aparelho junta o seu
-// estado com o do Dropbox: jogadores, códigos e administração ficam com a alteração mais recente;
-// as pontuações somam-se; apagar fica registado com a hora, para não voltar a aparecer.
-const DBX_KEY='4gs1fv6i2hy8jl6',DBX_FILE='/dados.json';
-let dbx=null,dbxBusy=false,dbxLast=0,dbxTimer=0,dbxPk=null,dbxErr='',dbxInfo='',dbxOffArm=false;
-function dbxLoad(){try{dbx=JSON.parse(localStorage.getItem('snake-dbx')||'null')}catch(e){dbx=null}try{dbxLast=+localStorage.getItem('snake-dbx-last')||0}catch(e){}}
-function dbxSave(){try{dbx?localStorage.setItem('snake-dbx',JSON.stringify(dbx)):localStorage.removeItem('snake-dbx');localStorage.setItem('snake-dbx-last',String(dbxLast))}catch(e){}}
-function meta(){if(!st.meta||typeof st.meta!=='object')st.meta={};const m=st.meta;for(const k of['created','delP','pinTs','clr'])if(!m[k]||typeof m[k]!=='object')m[k]={};if(typeof m.adminTs!=='number')m.adminTs=0;return m}
-const sid=r=>r.id||(r.id=Number(r.d).toString(36)+'-'+r.n+'-'+r.s+'-'+(r.m||'classico')+r.lv);
-function localDoc(){
- const m=meta(),players={};
- for(const n of st.players)players[n]={c:m.created[n]||1,del:m.delP[n]&&m.delP[n]>=(m.created[n]||1)?0:(m.delP[n]||0),pin:st.pins[n]||'',pt:m.pinTs[n]||0};
- for(const n in m.delP)if(!players[n])players[n]={c:m.created[n]||0,del:m.delP[n],pin:'',pt:m.pinTs[n]||0};
- return{v:1,players,admin:{h:st.admin||'',t:m.adminTs},clr:{...m.clr},scores:st.scores.map(r=>({...r,id:sid(r)}))};
-}
-function newer(x,y,tk,vk){const a=x[tk]||0,b=y[tk]||0;return b>a||(b===a&&String(y[vk]||'')>String(x[vk]||''))?y:x}
-function mergeDocs(a,b){
- const o={v:1,players:{},admin:newer(a.admin||{h:'',t:0},b.admin||{h:'',t:0},'t','h'),clr:{...(a.clr||{})},scores:[]};
- for(const k in b.clr||{})o.clr[k]=Math.max(o.clr[k]||0,+b.clr[k]||0);
- for(const n of new Set([...Object.keys(a.players||{}),...Object.keys(b.players||{})])){
-  const x=a.players?.[n]||{},y=b.players?.[n]||{},p=newer(x,y,'pt','pin');
-  o.players[n]={c:Math.max(x.c||0,y.c||0),del:Math.max(x.del||0,y.del||0),pin:p.pin||'',pt:p.pt||0};
- }
- const seen=new Map();for(const r of[...(a.scores||[]),...(b.scores||[])])if(r&&r.id&&!seen.has(r.id))seen.set(r.id,r);
- const all=o.clr['*']||0;
- o.scores=[...seen.values()].filter(r=>r.d>all&&r.d>(o.clr[r.n]||0)).sort((x,y)=>y.s-x.s||x.d-y.d||(x.id<y.id?-1:1)).slice(0,1000);
- return o;
-}
-function applyDoc(d){
- const m=meta(),alive=Object.entries(d.players).filter(([,p])=>!(p.del>=p.c)).sort((x,y)=>x[1].c-y[1].c).map(([n])=>n);
- st.players=alive.slice(0,40);st.pins={};
- for(const n of st.players)if(d.players[n].pin)st.pins[n]=d.players[n].pin;
- m.created={};m.delP={};m.pinTs={};
- for(const[n,p]of Object.entries(d.players)){m.created[n]=p.c;if(p.del)m.delP[n]=p.del;if(p.pt)m.pinTs[n]=p.pt}
- m.clr={...d.clr};st.admin=d.admin.h||'';m.adminTs=d.admin.t||0;st.scores=d.scores;
- if(st.player&&!st.players.includes(st.player))st.player='';
- save();
-}
-const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
-const asciiJson=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
-const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-function netErr(e){return e instanceof TypeError?'Sem ligação ao Dropbox. Verifica a internet. (Na página do Claude isto não funciona: usa o jogo do GitHub.)':String(e.message||e)}
-async function dbxToken(){
- if(dbx.access&&dbx.exp>Date.now()+60000)return dbx.access;
- const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:dbx.refresh,client_id:DBX_KEY})});
- if(!r.ok){if(r.status===400||r.status===401){dbx=null;dbxSave()}throw new Error('A ligação ao Dropbox deixou de ser válida. Liga outra vez na Administração.')}
- const j=await r.json();dbx.access=j.access_token;dbx.exp=Date.now()+(j.expires_in||14400)*1000;dbxSave();return dbx.access;
-}
-async function dbxDown(){
- const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+await dbxToken(),'Dropbox-API-Arg':asciiJson({path:DBX_FILE})}});
- if(r.status===409)return{doc:null,rev:null};
- if(!r.ok)throw new Error('O Dropbox respondeu com erro '+r.status+' ao ler os dados.');
- let rev=null;try{rev=JSON.parse(r.headers.get('Dropbox-API-Result')||'{}').rev||null}catch(e){}
- const doc=await r.json();if(!doc||doc.v!==1||typeof doc.players!=='object')throw new Error('O ficheiro de dados no Dropbox não está no formato esperado.');
- return{doc,rev};
-}
-async function dbxUp(doc,rev){
- const mode=rev?{'.tag':'update',update:rev}:{'.tag':'overwrite'};
- const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+await dbxToken(),'Content-Type':'application/octet-stream','Dropbox-API-Arg':asciiJson({path:DBX_FILE,mode,autorename:false,mute:true})},body:JSON.stringify(doc)});
- if(r.status===409)return false;
- if(!r.ok)throw new Error('O Dropbox respondeu com erro '+r.status+' ao gravar os dados.');
- return true;
-}
-async function dbxSync(){
- if(!dbx||dbxBusy)return;
- dbxBusy=true;dbxErr='';
- try{
-  let ok=false;
-  for(let i=0;i<4&&!ok;i++){
-   const{doc,rev}=await dbxDown(),loc=localDoc(),merged=doc?mergeDocs(loc,doc):loc;
-   if(!doc||canon(merged)!==canon(doc)){if(!(await dbxUp(merged,rev)))continue}
-   applyDoc(merged);ok=true;dbxLast=Date.now();dbxSave();
-  }
-  if(!ok)throw new Error('Outro aparelho estava a gravar ao mesmo tempo. Tenta outra vez.');
- }catch(e){dbxErr=netErr(e)}
- dbxBusy=false;
- const typing=document.activeElement&&document.activeElement.tagName==='INPUT';
- if(mode!=='play'&&!typing)ui();else hud();
-}
-function dbxSoon(){if(!dbx)return;clearTimeout(dbxTimer);dbxTimer=setTimeout(dbxSync,1200)}
-async function dbxStartAuth(){
- try{
-  const a=new Uint8Array(48);crypto.getRandomValues(a);const ver=b64u(a);
-  const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
-  try{localStorage.setItem('snake-dbx-ver',ver)}catch(e){}
-  dbxPk={ver,url:'https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:DBX_KEY,response_type:'code',token_access_type:'offline',code_challenge:b64u(h),code_challenge_method:'S256'})};
- }catch(e){dbxErr='Este browser não permite ligar ao Dropbox nesta página.'}
- ui();
-}
-async function dbxFinish(code){
- const ver=dbxPk?.ver||(()=>{try{return localStorage.getItem('snake-dbx-ver')}catch(e){return null}})();
- if(!ver)throw new Error('Gera primeiro um código novo no Dropbox.');
- const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,grant_type:'authorization_code',client_id:DBX_KEY,code_verifier:ver})});
- if(!r.ok)throw new Error('O Dropbox não aceitou o código. Abre de novo o Dropbox, autoriza e cola o código novo logo a seguir.');
- const j=await r.json();dbx={refresh:j.refresh_token,access:j.access_token,exp:Date.now()+(j.expires_in||14400)*1000};dbxSave();
- dbxPk=null;try{localStorage.removeItem('snake-dbx-ver')}catch(e){}
- dbxInfo='Ligado. A juntar os dados deste aparelho com os do Dropbox…';ui();
- await dbxSync();if(!dbxErr)dbxInfo='Ligado e sincronizado.';ui();
-}
-function hhmm(t){return t?new Date(t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'nunca'}
-addEventListener('online',()=>dbxSoon());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)dbxSoon()});
-setInterval(()=>{if(mode!=='play'&&!document.hidden)dbxSync()},60000);
 function boot(d){
  document.body.tabIndex=-1;grab();
  load();if(d&&d.best){Object.assign(st,d);if(!d.col)st.col=null}load2();
- hot?.snapshot(()=>({best:st.best,level:st.level,walls:st.walls,sound:st.sound,pad:st.pad,cover:st.cover,col:st.col,players:st.players,player:st.player,scores:st.scores,gm:st.gm,ctl:st.ctl,pins:st.pins,admin:st.admin,meta:st.meta}));
- meta();dbxLoad();
+ hot?.snapshot(()=>({best:st.best,level:st.level,walls:st.walls,sound:st.sound,pad:st.pad,cover:st.cover,col:st.col,player:st.player,scores:st.scores,gm:st.gm,ctl:st.ctl}));
+ netLoad();
  ui();fit();requestAnimationFrame(loop);
- if(dbx)dbxSync();
+ sync(false);
 }
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
