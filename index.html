@@ -413,15 +413,18 @@ let sw=null;
 document.addEventListener('pointerdown',e=>{
  const b=e.target.closest('button[data-k]');
  if(b){e.preventDefault();b.classList.add('on');setTimeout(()=>b.classList.remove('on'),120);act(b.dataset.k);return}
- sw={x:e.clientX,y:e.clientY,moved:false,inBoard:!!e.target.closest('#lcd')};
+ sw={x:e.clientX,y:e.clientY,moved:false,done:false,inBoard:!!e.target.closest('#lcd')};
 },{passive:false});
 document.addEventListener('pointermove',e=>{
  if(!sw)return;
- const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
- if(Math.abs(dx)<16&&Math.abs(dy)<16)return;
+ if(sw.done)return;
+ const dx=e.clientX-sw.x,dy=e.clientY-sw.y,ax=Math.abs(dx),ay=Math.abs(dy),big=Math.max(ax,ay);
+ if(big<20)return;
  sw.moved=true;
- if(Math.abs(dx)>Math.abs(dy))turn(dx>0?Rt:L);else turn(dy>0?D:U);
- sw.x=e.clientX;sw.y=e.clientY;
+ // só conta quando a direcção é clara; um gesto = uma viragem
+ if(big<60&&big<Math.min(ax,ay)*1.4)return;
+ sw.done=true;
+ if(ax>ay)turn(dx>0?Rt:L);else turn(dy>0?D:U);
 });
 document.addEventListener('pointerup',()=>{if(sw&&!sw.moved&&sw.inBoard&&mode==='pause'){mode='play';ui()}sw=null});
 document.addEventListener('pointercancel',()=>sw=null);
