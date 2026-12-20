@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1d1330">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zé Formiga Arcade">
+<title>Zé Formiga Arcade · Labirinto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1d1330;color:#fff;font-family:'Bricolage Grotesque',system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);gap:8px}
+#bar{width:100%;max-width:720px;display:flex;align-items:center;gap:10px}
+#bar button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:14px;min-width:46px;height:46px;font:inherit;font-size:20px;font-weight:800}
+.st{display:flex;flex-direction:column;line-height:1}
+.st small{font-size:12px;opacity:.75}.st b{font-size:24px}
+#lives{margin-left:auto;display:flex;gap:4px}
+#lives img{width:30px;height:30px;border-radius:9px}
+#stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+canvas{display:block;border-radius:18px}
+#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+.panel{background:#fff;color:#2b2540;border:3px solid #2b2540;border-radius:26px;box-shadow:5px 6px 0 #2b2540;padding:22px;max-width:380px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.panel h1{margin:0;font-size:30px}
+.panel p{margin:0;font-size:16px;color:#4a4166}
+.panel .big{font-size:56px;font-weight:800;line-height:1}
+.cta{background:#2b2540;color:#ffd166;border:0;border-radius:16px;min-height:54px;width:100%;font:inherit;font-size:19px;font-weight:800}
+.chip{background:#fff;border:3px solid #2b2540;border-radius:14px;min-height:44px;padding:0 14px;font:inherit;font-size:16px;font-weight:800;color:#2b2540}.chip.on{background:#2b2540;color:#ffd166}
+.ghost{background:none;border:0;color:#2b2540;font:inherit;font-size:16px;text-decoration:underline;min-height:44px}
+#pad{display:none;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px}
+#pad button{background:rgba(255,255,255,.14);border:0;border-radius:16px;color:#fff;font-size:26px}
+#pad .u{grid-column:2}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
+@media (pointer:coarse){#pad{display:grid}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="wrap">
+ <div id="bar">
+  <button id="back" aria-label="Voltar ao Formigueiro">‹</button>
+  <div class="st"><small>Pontos</small><b id="sc">0</b></div>
+  <div class="st"><small>Recorde</small><b id="hi">0</b></div>
+  <div class="st"><small>Nível</small><b id="lv">1</b></div>
+  <div id="lives" aria-label="Vidas"></div>
+  <button id="pz" aria-label="Pausa">❚❚</button>
+ </div>
+ <div id="stage"><canvas id="cv" role="img" aria-label="Labirinto"></canvas><div id="ov"></div></div>
+ <div id="pad" aria-label="Setas"><button class="u" data-d="U" aria-label="Cima">▲</button><button class="l" data-d="L" aria-label="Esquerda">◀</button><button class="d" data-d="D" aria-label="Baixo">▼</button><button class="r" data-d="R" aria-label="Direita">▶</button></div>
+</div>
+<script src="jogo-base.js"></script>
+<script>
+if(!ZF.guard())throw 0;
+// ===== mapa do formigueiro (original): # parede, . migalha, o torrão de açúcar, - porta da toca, E toca das aranhas, P início =====
+const MAP=[
+"#################",
+"#o......#......o#",
+"#.##.##.#.##.##.#",
+"#.#...........#.#",
+"#.#.###.#.###.#.#",
+"#...#.......#...#",
+"###.#.##-##.#.###",
+"#.....#EEE#.....#",
+"#.###.#####.###.#",
+"#.......P.......#",
+"#.#.###.#.###.#.#",
+"#.#...#.#.#...#.#",
+"#.###.#...#.###.#",
+"#o.............o#",
+"#.##.#.###.#.##.#",
+"#....#..#..#....#",
+"#################"];
+const W=MAP[0].length,H=MAP.length;
+const DIRS={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]},OPP={U:'D',D:'U',L:'R',R:'L'};
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),ov=document.getElementById('ov');
+let T=24,grid,crumbs,state='ready',score=0,level=1,lives=3,pl,en,fright=0,chain=0,modeT=0,scatter=true,pauseT=0,bonus=null,bonusT=0,last=0,flash=0;
+let best=ZF.best('labirinto');document.getElementById('hi').textContent=best;
+let avImg=null;ZF.loadImg(ZF.avatarSrc()).then(i=>{avImg=i;lifeIcons()});
+const COLS=['#ff4d6d','#ff8fd8','#36d1ff','#ffa94d'];
+const DIF={1:{n:'Fácil',vidas:5,vel:.8,medo:1.5,aranhas:3},2:{n:'Normal',vidas:3,vel:1,medo:1,aranhas:4},3:{n:'Difícil',vidas:2,vel:1.15,medo:.7,aranhas:4}};
+let dif=ZF.LS.get('zf-dif',{}).labirinto||2;
+function wall(x,y){return x<0||y<0||x>=W||y>=H||grid[y][x]==='#'}
+function blocked(e,x,y){if(wall(x,y))return true;const c=grid[y][x];if(c==='-')return !(e.enemy&&(e.leaving||e.eaten));if(c==='E')return !e.enemy;return false}
+function reset(full){
+ if(full){grid=MAP.map(r=>r.split(''));crumbs=0;for(const r of grid)for(const c of r)if(c==='.'||c==='o')crumbs++}
+ let ps,es=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(MAP[y][x]==='P')ps={x,y};if(MAP[y][x]==='E')es.push({x,y})}
+ pl={tx:ps.x,ty:ps.y,p:0,dir:'L',next:'L',moving:false};
+ en=es.slice(0,3).concat([{x:8,y:7}]).map((s,i)=>({enemy:true,i,tx:s.x,ty:s.y,p:0,dir:'U',home:{x:s.x,y:s.y},leaving:false,eaten:false,wait:i*2.5+0.5,col:COLS[i]}));
+ en[3].tx=8;en[3].ty=5;en[3].wait=0;en[3].home={x:8,y:7};
+ en=en.slice(0,DIF[dif].aranhas);fright=0;modeT=0;scatter=true;bonus=null;bonusT=0;
+}
+function spd(e){
+ const base=Math.min(5.6+level*.35,8.2)*DIF[dif].vel;
+ if(!e.enemy)return Math.min(6.2+level*.3,8.6);
+ if(e.eaten)return 12;if(fright>0)return base*.55;if(grid[e.ty][e.tx]==='E'||grid[e.ty][e.tx]==='-')return base*.6;return base;
+}
+function canGo(e,d){const[dx,dy]=DIRS[d];return !blocked(e,e.tx+dx,e.ty+dy)}
+const dist=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+function target(e){
+ if(e.eaten)return{x:8,y:7};
+ if(e.leaving)return{x:8,y:5};
+ const P={x:pl.tx,y:pl.ty},[dx,dy]=DIRS[pl.dir];
+ const corners=[{x:W-2,y:1},{x:1,y:1},{x:W-2,y:H-2},{x:1,y:H-2}];
+ if(scatter)return corners[e.i];
+ if(e.i===0)return P;
+ if(e.i===1)return{x:P.x+dx*4,y:P.y+dy*4};
+ if(e.i===2)return dist(P,{x:e.tx,y:e.ty})>25?P:corners[2];
+ return{x:P.x-dx*3+(e.tx>P.x?2:-2),y:P.y-dy*3};
+}
+function chooseEnemy(e){
+ const ds=Object.keys(DIRS).filter(d=>canGo(e,d));
+ let opts=ds.filter(d=>d!==OPP[e.dir]);if(!opts.length)opts=ds;
+ if(fright>0&&!e.eaten&&!e.leaving){e.dir=opts[Math.random()*opts.length|0];return}
+ const t=target(e);let bd=opts[0],bv=1e9;
+ for(const d of opts){const[dx,dy]=DIRS[d];const v=dist({x:e.tx+dx,y:e.ty+dy},t);if(v<bv){bv=v;bd=d}}
+ e.dir=bd;
+}
+function step(e,dt){
+ let mv=spd(e)*dt;
+ while(mv>0){
+  if(e.p===0){
+   if(e.enemy){
+    if(e.wait>0){e.wait-=mv/spd(e);mv=0;break}
+    if(!e.leaving&&!e.eaten&&grid[e.ty][e.tx]==='E')e.leaving=true;
+    if(e.leaving&&!'E-'.includes(grid[e.ty][e.tx]))e.leaving=false;
+    if(e.eaten&&e.tx===8&&e.ty===7){e.eaten=false;e.leaving=true}
+    chooseEnemy(e);
+   }else{
+    if(canGo(e,e.next))e.dir=e.next;
+    if(!canGo(e,e.dir)){e.moving=false;break}
+    e.moving=true;
+   }
+   if(!canGo(e,e.dir))break;
+  }
+  const take=Math.min(mv,1-e.p);e.p+=take;mv-=take;
+  if(e.p>=1-1e-9){const[dx,dy]=DIRS[e.dir];e.tx+=dx;e.ty+=dy;e.p=0;if(!e.enemy)eat()}
+ }
+}
+function eat(){
+ const c=grid[pl.ty][pl.tx];
+ if(c==='.'){grid[pl.ty][pl.tx]=' ';score+=10;crumbs--;ZF.beep(660+(crumbs%2)*120,.03)}
+ else if(c==='o'){grid[pl.ty][pl.tx]=' ';score+=50;crumbs--;fright=Math.max(3,7.5-level*.6)*DIF[dif].medo;chain=0;for(const e of en)if(!e.eaten&&!e.leaving&&e.wait<=0)e.dir=OPP[e.dir];ZF.beep(300,.25,'sawtooth')}
+ if(bonus&&pl.tx===bonus.x&&pl.ty===bonus.y){score+=bonus.v;flash={t:1.2,txt:'+'+bonus.v,x:bonus.x,y:bonus.y};bonus=null;ZF.beep(1046,.15,'triangle')}
+ if(crumbs<=0){state='clear';pauseT=1.6;ZF.beep(880,.4,'triangle')}
+ hud();
+}
+const pos=e=>{const[dx,dy]=DIRS[e.dir];return{x:e.tx+dx*e.p,y:e.ty+dy*e.p}};
+function collide(){
+ const a=pos(pl);
+ for(const e of en){const b=pos(e);if(Math.hypot(a.x-b.x,a.y-b.y)>.65||e.eaten)continue;
+  if(fright>0&&!e.leaving&&e.wait<=0){e.eaten=true;chain++;const v=100*2**chain;score+=v;flash={t:1,txt:'+'+v,x:b.x,y:b.y};ZF.beep(1200,.12,'triangle');hud()}
+  else{lives--;lifeIcons();ZF.beep(150,.5,'sawtooth');state=lives>0?'dead':'over';pauseT=1.4;if(state==='over')end();return}
+ }
+}
+function update(dt){
+ if(state==='play'){
+  if(fright>0)fright=Math.max(0,fright-dt);else{modeT+=dt;const lim=scatter?6:20;if(modeT>lim){modeT=0;scatter=!scatter;for(const e of en)if(e.p>0&&!e.eaten)e.dir=OPP[e.dir]}}
+  step(pl,dt);for(const e of en)step(e,dt);collide();
+  bonusT+=dt;if(!bonus&&bonusT>18){bonus={x:8,y:9,v:300+level*100,t:9};bonusT=0}
+  if(bonus){bonus.t-=dt;if(bonus.t<=0)bonus=null}
+ }else if(state==='dead'){pauseT-=dt;if(pauseT<=0){reset(false);state='play'}}
+ else if(state==='clear'){pauseT-=dt;if(pauseT<=0){level++;reset(true);state='play';hud()}}
+ if(flash){flash.t-=dt;if(flash.t<=0)flash=null}
+}
+// ===== desenho =====
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+function draw(now){
+ cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ cx.fillStyle='#2a1c3d';cx.fillRect(0,0,W*T,H*T);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const c=grid[y][x],X=x*T,Y=y*T;
+  if(c==='#'){cx.fillStyle='#7d6bff';rr(X+1,Y+1,T-2,T-2,T*.28);cx.fill();cx.fillStyle='#9c8dff';rr(X+3,Y+2,T-6,T*.35,T*.2);cx.fill()}
+  else if(c==='-'){cx.fillStyle='#ffd166';cx.fillRect(X+2,Y+T*.42,T-4,T*.16)}
+  else if(c==='.'){cx.fillStyle='#ffe2b0';cx.beginPath();cx.arc(X+T/2,Y+T/2,T*.11,0,7);cx.fill()}
+  else if(c==='o'){const k=1+.12*Math.sin(now/180);cx.fillStyle='#fff';rr(X+T*(.5-.22*k),Y+T*(.5-.22*k),T*.44*k,T*.44*k,T*.08);cx.fill();cx.strokeStyle='#2b2540';cx.lineWidth=2;cx.stroke()}
+ }
+ if(bonus){const X=bonus.x*T+T/2,Y=bonus.y*T+T/2;cx.fillStyle='#d9913c';cx.beginPath();cx.arc(X,Y,T*.4,0,7);cx.fill();cx.strokeStyle='#2b2540';cx.lineWidth=2;cx.stroke();cx.fillStyle='#5a3311';for(const[a,b]of[[-.15,-.1],[.12,-.15],[.05,.15],[-.12,.14]]){cx.beginPath();cx.arc(X+a*T,Y+b*T,T*.06,0,7);cx.fill()}}
+ for(const e of en)drawSpider(e,now);
+ drawPlayer(now);
+ if(flash){const X=flash.x*T+T/2,Y=flash.y*T;cx.globalAlpha=Math.min(1,flash.t*2);cx.font=`800 ${T*.7}px 'Bricolage Grotesque',sans-serif`;cx.textAlign='center';cx.lineWidth=4;cx.strokeStyle='#2b2540';cx.strokeText(flash.txt,X,Y-(1-flash.t)*T);cx.fillStyle='#ffd166';cx.fillText(flash.txt,X,Y-(1-flash.t)*T);cx.globalAlpha=1}
+}
+function drawPlayer(now){
+ const p=pos(pl),X=p.x*T+T/2,Y=p.y*T+T/2,r=T*.48,bob=pl.moving?Math.sin(now/70)*T*.04:0;
+ if(state==='dead'&&pauseT<1.4){cx.globalAlpha=Math.max(0,pauseT/1.4)}
+ cx.save();cx.beginPath();cx.arc(X,Y+bob,r,0,7);cx.closePath();cx.fillStyle='#ffd166';cx.fill();
+ if(avImg){cx.clip();cx.drawImage(avImg,X-r*1.25,Y+bob-r*1.25,r*2.5,r*2.5)}
+ cx.restore();cx.lineWidth=Math.max(2,T*.09);cx.strokeStyle='#ffd166';cx.beginPath();cx.arc(X,Y+bob,r,0,7);cx.stroke();cx.globalAlpha=1;
+}
+function drawSpider(e,now){
+ const p=pos(e),X=p.x*T+T/2,Y=p.y*T+T/2,r=T*.42;
+ const scared=fright>0&&!e.eaten&&!e.leaving&&e.wait<=0,blink=scared&&fright<2&&Math.floor(now/180)%2;
+ cx.lineWidth=Math.max(1.5,T*.06);cx.strokeStyle='#2b2540';
+ if(!e.eaten){
+  const col=scared?(blink?e.col:'#f4f1ff'):e.col,leg=Math.sin(now/90+e.i)*T*.06;
+  cx.strokeStyle=col;cx.lineWidth=Math.max(2,T*.08);
+  for(const s of[-1,1])for(let k=0;k<3;k++){cx.beginPath();cx.moveTo(X+s*r*.5,Y-r*.2+k*r*.35);cx.lineTo(X+s*r*1.05,Y-r*.5+k*r*.45+(k%2?leg:-leg));cx.lineTo(X+s*r*1.15,Y+r*.1+k*r*.4);cx.stroke()}
+  cx.fillStyle=col;cx.strokeStyle='#2b2540';cx.lineWidth=Math.max(1.5,T*.06);cx.beginPath();cx.ellipse(X,Y,r*.85,r*.8,0,0,7);cx.fill();cx.stroke();
+ }
+ const [dx,dy]=DIRS[e.dir];
+ for(const s of[-1,1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(X+s*r*.32,Y-r*.15,r*.27,0,7);cx.fill();cx.fillStyle='#2b2540';cx.beginPath();cx.arc(X+s*r*.32+dx*r*.1,Y-r*.15+dy*r*.1,r*.13,0,7);cx.fill()}
+ if(scared){cx.fillStyle='#ffd166';for(const[a,b]of[[-.45,.25],[.4,.3],[-.1,.5],[.15,-.55],[-.5,-.45]]){cx.fillRect(X+a*r-1.5,Y+b*r-1.5,3.5,3.5)}cx.strokeStyle='#2b2540';cx.lineWidth=2;cx.beginPath();cx.arc(X,Y+r*.42,r*.16,0,Math.PI*2);cx.stroke()}
+}
+// ===== ecrã, interface =====
+function fit(){
+ const st=document.getElementById('stage').getBoundingClientRect();
+ T=Math.floor(Math.min(st.width/W,st.height/H));T=Math.max(12,T);
+ cv.width=W*T*devicePixelRatio;cv.height=H*T*devicePixelRatio;cv.style.width=W*T+'px';cv.style.height=H*T+'px';
+}
+function hud(){document.getElementById('sc').textContent=score;document.getElementById('lv').textContent=level;document.getElementById('hi').textContent=Math.max(best,score)}
+function lifeIcons(){const l=document.getElementById('lives');l.innerHTML='';for(let i=0;i<lives;i++){const im=document.createElement('img');im.src=ZF.avatarSrc();im.alt='';l.appendChild(im)}}
+function panel(h){ov.innerHTML=h?`<div class="panel">${h}</div>`:''}
+function difChips(){return `<div style="display:flex;gap:8px;justify-content:center">${[1,2,3].map(d=>`<button class="chip${d===dif?' on':''}" data-dif="${d}">${DIF[d].n}</button>`).join('')}</div>`}
+function showReady(){
+ best=ZF.best('labirinto');const t=ZF.top('labirinto');
+ panel(`<h1>Labirinto</h1><p>Come todas as migalhas do formigueiro e foge das aranhas. Os torrões de açúcar dão-te uns segundos para as apanhar.</p>${t?`<p>Formiga n.º 1: <b>${t.name} · ${t.score}</b></p>`:''}<p>Dificuldade</p>${difChips()}<button class="cta" id="go">Começar</button><p style="font-size:13px">${matchMedia('(pointer:coarse)').matches?'Desliza o dedo ou usa as setas':'Setas ou WASD · Espaço para pausar'}</p>`);
+ document.getElementById('go').onclick=start;
+}
+async function end(){
+ const rec=score>best;
+ panel(`<p>Fim do jogo</p><div class="big">${score}</div>${rec?'<p><b>Novo recorde!</b></p>':`<p>O teu recorde: ${best}</p>`}<p>Chegaste ao nível ${level} · ${DIF[dif].n}</p><button class="cta" id="again">Jogar outra vez</button><button class="ghost" id="menu">Mudar dificuldade</button><button class="ghost" id="home">Voltar ao Formigueiro</button>`);
+ document.getElementById('again').onclick=()=>{panel('');start()};document.getElementById('menu').onclick=showReady;document.getElementById('home').onclick=ZF.home;
+ await ZF.submit('labirinto',score,dif);
+}
+function start(){score=0;level=1;lives=DIF[dif].vidas;lifeIcons();reset(true);hud();panel('');state='play';last=0}
+function pause(){if(state==='play'){state='pause';panel(`<h1>Pausa</h1><button class="cta" id="cont">Continuar</button><button class="ghost" id="home">Voltar ao Formigueiro</button>`);document.getElementById('cont').onclick=resume;document.getElementById('home').onclick=ZF.home}else if(state==='pause')resume()}
+function resume(){panel('');state='play'}
+function loop(now){const dt=Math.min(.05,(now-(last||now))/1000);last=now;update(dt);draw(now);requestAnimationFrame(loop)}
+function turn(d){pl.next=d;if(state==='play'&&pl.p>0&&d===OPP[pl.dir]){const[dx,dy]=DIRS[pl.dir];pl.tx+=dx;pl.ty+=dy;pl.p=1-pl.p;pl.dir=d}}
+// toque: um deslize = uma viragem
+let sw=null;
+cv.addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY,done:false}});
+addEventListener('pointermove',e=>{if(!sw||sw.done)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;sw.done=true;turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))});
+addEventListener('pointerup',()=>sw=null);
+document.getElementById('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();turn(b.dataset.d)}});
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-dif]');if(!b)return;dif=+b.dataset.dif;const all=ZF.LS.get('zf-dif',{});all.labirinto=dif;ZF.LS.set('zf-dif',all);showReady()});
+const KEYS={ArrowUp:'U',w:'U',W:'U',ArrowDown:'D',s:'D',S:'D',ArrowLeft:'L',a:'L',A:'L',ArrowRight:'R',d:'R',D:'R'};
+addEventListener('keydown',e=>{if(KEYS[e.key]){e.preventDefault();turn(KEYS[e.key])}else if(e.key===' '||e.key==='p'||e.key==='Escape'){e.preventDefault();pause()}else if(e.key==='Enter'&&(state==='ready'))start()});
+document.getElementById('pz').onclick=pause;document.getElementById('back').onclick=ZF.home;
+addEventListener('blur',()=>{if(state==='play')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
+new ResizeObserver(fit).observe(document.getElementById('stage'));
+reset(true);fit();hud();lifeIcons();showReady();requestAnimationFrame(loop);
+window.__lab={get state(){return state},get score(){return score},get crumbs(){return crumbs},get level(){return level},grid:()=>grid,pl:()=>pl,en:()=>en,start,set state(v){state=v}};
+</script>
+</body>
+</html>

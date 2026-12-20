@@ -64,10 +64,10 @@ h1,h2{margin:0;font-family:var(--fh)}
 .sw{width:46px;height:46px;border-radius:14px}
 .sw.on{outline:4px solid var(--tx);outline-offset:3px}
 .avp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.avp button{border-radius:20px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.avp small{font-size:12px;line-height:1.1;text-align:center;min-height:2.2em}
-.avp button.on{outline:4px solid var(--ac);outline-offset:2px}
-.avp .av{width:100%;max-width:84px;height:auto;aspect-ratio:1}
+.avp button{border-radius:22px;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;background:none!important;border:0!important;box-shadow:none!important;color:var(--tx)!important}
+.avp small{font-size:12px;line-height:1.1;text-align:center;min-height:2.2em;font-weight:700}
+.avp button.on .av{outline:4px solid var(--tx);outline-offset:3px;border-radius:24%}
+.avp .av{width:100%;height:auto;aspect-ratio:1}
 .dots{display:flex;gap:14px;justify-content:center;margin:6px 0}
 .dots i{width:18px;height:18px;border-radius:50%;border:3px solid var(--tx)}
 .dots i.f{background:var(--tx)}
@@ -81,7 +81,7 @@ h1,h2{margin:0;font-family:var(--fh)}
 /* A · Autocolantes */
 .tA{--g:#a98bff;--tx:#2b2540;--mu:#4a4166;--ac:#2b2540;--on:#ffd166;--er:#b00020;--fh:'Bricolage Grotesque',system-ui,sans-serif;--fb:'Bricolage Grotesque',system-ui,sans-serif;--lj:flex-start}
 .tA .card{background:#fff;border:3px solid #2b2540;border-radius:22px;box-shadow:4px 5px 0 #2b2540}
-.tA .card,.tA .chip,.tA .pad button,.tA .avp button,.tA .field{color:#2b2540;--mu:#4a4166;--tx:#2b2540}
+.tA .card,.tA .chip,.tA .pad button,.tA .field{color:#2b2540;--mu:#4a4166;--tx:#2b2540}
 .tA .chip.on{color:#ffd166}
 .tA .logo small{background:#2b2540;color:#ffd166;padding:2px 12px;border-radius:10px;transform:rotate(-4deg)}
 .tA .logo b{color:#fff;-webkit-text-stroke:3px #2b2540;paint-order:stroke fill;text-shadow:4px 5px 0 #2b2540}
@@ -117,7 +117,7 @@ h1,h2{margin:0;font-family:var(--fh)}
 <script>
 const AVM={"rato": {"n": "Ratinho", "g": "amigos", "v": "#701fd4", "e": "#280b4c", "t": "white"}, "coelho": {"n": "Coelho", "g": "amigos", "v": "#fc6c03", "e": "#562501", "t": "ink"}, "joaninha": {"n": "Joaninha", "g": "amigos", "v": "#01c1bb", "e": "#005654", "t": "ink"}, "formiga": {"n": "Formiga", "g": "amigos", "v": "#0e1e44", "e": "#0f2048", "t": "white"}, "pintainho": {"n": "Pintainho", "g": "amigos", "v": "#e80954", "e": "#53031e", "t": "white"}, "duende": {"n": "Duende", "g": "amigos", "v": "#02832a", "e": "#01561b", "t": "white"}, "ze-gamer": {"n": "Zé gamer", "g": "formigas", "v": "#410a82", "e": "#290650", "t": "white"}, "ze-piloto": {"n": "Zé piloto", "g": "formigas", "v": "#081940", "e": "#091f4d", "t": "white"}, "ze-rebelde": {"n": "Zé rebelde", "g": "formigas", "v": "#cf310a", "e": "#531404", "t": "white"}, "ze-inventora": {"n": "Zé inventor", "g": "formigas", "v": "#02a6ae", "e": "#015256", "t": "ink"}, "f-agente-secreto": {"n": "Agente secreto", "g": "formigas", "v": "#01606a", "e": "#014e56", "t": "white"}, "f-atleta": {"n": "Atleta", "g": "formigas", "v": "#d04003", "e": "#561a01", "t": "white"}, "f-aviadora": {"n": "Aviadora", "g": "formigas", "v": "#07a86c", "e": "#035335", "t": "ink"}, "f-dancarina": {"n": "Dançarina", "g": "formigas", "v": "#400270", "e": "#310155", "t": "white"}, "f-gamer": {"n": "A Gamer", "g": "formigas", "v": "#005ba8", "e": "#002f56", "t": "white"}, "f-gulosa": {"n": "Gulosa", "g": "formigas", "v": "#e3196d", "e": "#4e0925", "t": "white"}, "f-imperadora": {"n": "Imperadora", "g": "formigas", "v": "#00246c", "e": "#001d56", "t": "white"}, "f-ladra-bolachas": {"n": "Ladra de bolachas", "g": "formigas", "v": "#d32d6e", "e": "#480f25", "t": "white"}, "f-pirata": {"n": "Pirata", "g": "formigas", "v": "#015983", "e": "#003a56", "t": "white"}, "f-rainha": {"n": "Rainha", "g": "formigas", "v": "#012d81", "e": "#011e56", "t": "white"}, "f-rapper": {"n": "Rapper", "g": "formigas", "v": "#420281", "e": "#2c0155", "t": "white"}, "f-superforte": {"n": "Superforte", "g": "formigas", "v": "#d24302", "e": "#561b01", "t": "white"}};
 const AV=Object.fromEntries(Object.keys(AVM).map(k=>[k,`<img src="av-${k}.webp" alt="">`]));
-const VERSAO=21;
+const VERSAO=22;
 const SB_URL='https://dfegdhybvopcwolzpthj.supabase.co',SB_KEY='sb_publishable_Kbyt_2ytEzcGNCCoyMmjwg_5IEREcxm';
 const AVK=['rato','coelho','joaninha','formiga','pintainho','duende'];
 const AVN=Object.fromEntries(Object.entries(AVM).map(([k,v])=>[k,v.n]));
@@ -141,7 +141,7 @@ function unlock(name){const u=SS.get('arcade-unlocked',[]);if(!u.includes(name))
 const isUnlocked=name=>SS.get('arcade-unlocked',[]).includes(name);
 
 let players=LS.get('arcade-players',[]),records=LS.get('arcade-records',[]),online=true;
-let splash=null,splashT=0,view='entrada',sel=null,err='',msg='',q='',form={name:'',avatar:'ze-gamer',kind:'none'},pin=null,busy=false;
+let honraJogo='cobra',adm=null,admSel=-1,admArm='',admData=null,splash=null,splashT=0,view='entrada',sel=null,err='',msg='',q='',form={name:'',avatar:'ze-gamer',kind:'none'},pin=null,busy=false;
 
 async function rpc(fn,args){
  const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
@@ -161,7 +161,11 @@ async function refresh(){
 const P=name=>players.find(p=>p.name===name);
 const avOf=p=>AV[(p&&p.avatar)||'']||null;
 function avHtml(p,cls='av'){const s=avOf(p);if(s)return `<span class="${cls}">${s}</span>`;const l=esc((p&&p.name||'?').slice(0,1).toUpperCase());return `<span class="${cls}" style="border-radius:28%;background:#ffd166;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-weight:800;font-size:44px;color:#2b2540;border:3px solid #2b2540">${l}</span>`}
-const best=name=>records.filter(r=>r.name===name).reduce((m,r)=>Math.max(m,r.score),0);
+const GAMES={cobra:{n:'Cobra',modes:['classico','orbita','livre','espiral'],url:'cobra.html'},labirinto:{n:'Labirinto',modes:['labirinto'],url:'labirinto.html'},saltos:{n:'Saltos',modes:['saltos'],url:'saltos.html'}};
+const DIFN={1:'Fácil',2:'Normal',3:'Difícil'};
+const bestG=(name,g)=>records.filter(r=>r.name===name&&GAMES[g].modes.includes(r.mode)).reduce((m,r)=>Math.max(m,r.score),0);
+const topG=g=>records.filter(r=>GAMES[g].modes.includes(r.mode)).sort((a,b)=>b.score-a.score)[0];
+const best=name=>bestG(name,'cobra');
 const LOCK='<svg class="lock" viewBox="0 0 26 26" aria-label="Protegido com código" role="img"><rect x="5" y="11" width="16" height="12" rx="3" fill="#ffd166" stroke="#2b2540" stroke-width="2.5"/><path d="M8.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="#2b2540" stroke-width="2.5"/></svg>';
 
 // tema: o do jogador escolhido; antes disso, o último usado neste aparelho
@@ -209,32 +213,31 @@ function render(){
   h=`<div class="row" style="justify-content:space-between"><h1 style="font-size:28px">Nova formiga</h1><button class="ghost" data-k="back">Cancelar</button></div>
   ${pend?`<p class="ok">A tua pontuação de ${pend.s} pontos fica guardada quando criares a tua formiga.</p>`:''}
   <label class="sub" for="nm">Nome (até 16 letras)</label><input id="nm" class="field" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(form.name)}" placeholder="O teu nome">
-  <p class="sub">Escolhe o teu boneco</p>${avPicker(form.avatar,'fa:')}
+  <p class="sub">Escolhe o teu avatar</p>${avPicker(form.avatar,'fa:')}
   <p class="sub">Proteger com um código?</p>
-  <div class="chips">${[['none','Sem código'],['num','4 números'],['img','4 bonecos']].map(([k,n])=>`<button class="chip ${form.kind===k?'on':''}" data-k="fk:${k}" aria-pressed="${form.kind===k}">${n}</button>`).join('')}</div>
+  <div class="chips">${[['none','Sem código'],['num','4 números'],['img','4 avatares']].map(([k,n])=>`<button class="chip ${form.kind===k?'on':''}" data-k="fk:${k}" aria-pressed="${form.kind===k}">${n}</button>`).join('')}</div>
   <p class="err" role="alert">${esc(err)}</p>
   <button class="btn cta" data-k="criar">${busy?'A criar…':'Criar e entrar'}</button>`;
  }
  else if(view==='pin'&&pin){
-  const n=pin.buf.length,img=pin.kind==='img';
+  const n=pin.buf.length,img=pin.kind==='img',LEN=pin.len||4;
   const keys=img?AVK.map((k,i)=>`<button data-k="d:${i+1}" aria-label="${AVN[k]}"><span class="av">${AV[k]}</span></button>`).join('')+'<span></span><span></span>':[1,2,3,4,5,6,7,8,9].map(d=>`<button data-k="d:${d}">${d}</button>`).join('')+'<span></span><button data-k="d:0">0</button>';
   h=`<div class="row" style="justify-content:space-between"><h1 style="font-size:26px">${esc(pin.title)}</h1><button class="ghost" data-k="pinx">Cancelar</button></div>
   ${pin.who?`<div class="row" style="justify-content:center">${avHtml(pin.who,'av')}</div>`:''}
   <p class="sub" style="text-align:center">${esc(pin.hint)}</p>
-  <div class="dots">${[0,1,2,3].map(i=>`<i class="${i<n?'f':''}"></i>`).join('')}</div>
+  <div class="dots">${[...Array(LEN).keys()].map(i=>`<i class="${i<n?'f':''}"></i>`).join('')}</div>
   <p class="err" role="alert" style="text-align:center">${esc(err)}</p>
   <div class="pad">${keys}<button data-k="del" aria-label="Apagar" style="font-size:22px">⌫</button></div>`;
  }
  else if(view==='jogos'){
   const me=P(curPlayer());if(!me){view='entrada';return render()}
   const guest=false;
-  const top=records.filter(r=>r.mode).sort((a,b)=>b.score-a.score)[0];
+  const card=g=>{const b=bestG(me.name,g);return `<button class="card game" data-k="jogo:${g}"><span class="ic">${ICON[g]}</span><span class="t"><b>${GAMES[g].n}</b><span>${b?'O teu recorde: '+b:'Ainda sem recorde'}</span></span><span class="go">${PLAY}</span></button>`};
+  const tops=Object.keys(GAMES).map(g=>[g,topG(g)]).filter(([,t])=>t);
   h=`<div class="top">${guest?'':avHtml(me)}<div class="who"><span>${guest?'A jogar':'Olá,'}</span><b>${guest?'sem nome':esc(me.name)}</b></div><button class="ghost" style="margin-left:auto" data-k="trocar">Trocar</button></div>
   <h1 style="font-size:32px">O que jogamos hoje?</h1>
-  <button class="card game" data-k="cobra"><span class="ic">${ICON.cobra}</span><span class="t"><b>Cobra</b><span>${guest?'Joga sem guardar pontos':(best(me.name)?'Recorde '+best(me.name):'Ainda sem recorde')}</span></span><span class="go">${PLAY}</span></button>
-  <button class="card game" disabled><span class="ic">${ICON.lab}</span><span class="t"><b>Labirinto</b><span>Em breve</span></span></button>
-  <button class="card game" disabled><span class="ic">${ICON.saltos}</span><span class="t"><b>Saltos</b><span>Em breve</span></span></button>
-  ${top?`<div class="card row" style="padding:12px 16px">${avHtml(P(top.name)||{name:top.name},'av mini')}<div><span class="sub">Formiga-rainha da Cobra</span><div style="font-size:20px;font-weight:700">${esc(top.name)} · ${top.score}</div></div></div>`:''}
+  ${card('cobra')}${card('labirinto')}${card('saltos')}
+  ${tops.length?`<div class="card" style="padding:12px 16px;display:flex;flex-direction:column;gap:8px"><span class="sub">Formiga n.º 1</span>${tops.map(([g,t])=>`<div class="row">${avHtml(P(t.name)||{name:t.name},'av mini')}<div><span class="sub">${GAMES[g].n}</span><div style="font-size:18px;font-weight:700">${esc(t.name)} · ${t.score}</div></div></div>`).join('')}</div>`:''}
   <div class="two"><button class="card btn" data-k="perfil">O meu perfil</button><button class="card btn" data-k="honra">Quadro de honra</button></div>
   <button class="card btn" data-k="qr">Convidar para o Formigueiro</button>`;
  }
@@ -246,9 +249,9 @@ function render(){
   <p class="sub">Aspecto</p>
   <div class="chips">${Object.entries(THEMES).map(([k,t])=>`<button class="chip ${th===k?'on':''}" data-k="pt:${k}" aria-pressed="${th===k}">${t.n}</button>`).join('')}</div>
   <p class="sub">Cor de fundo</p>
-  <div class="chips"><button class="chip ${me.cor==='auto'?'on':''}" data-k="pc:auto" aria-pressed="${me.cor==='auto'}">A do meu boneco</button>${THEMES[th].cores.map(c=>`<button class="sw ${(me.cor&&me.cor!=='auto'?me.cor:(me.cor==='auto'?'':THEMES[th].cores[0]))===c?'on':''}" style="background:${c};border:2px solid rgba(0,0,0,.25)" data-k="pc:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>
+  <div class="chips"><button class="chip ${me.cor==='auto'?'on':''}" data-k="pc:auto" aria-pressed="${me.cor==='auto'}">Cor do meu avatar</button>${THEMES[th].cores.map(c=>`<button class="sw ${(me.cor&&me.cor!=='auto'?me.cor:(me.cor==='auto'?'':THEMES[th].cores[0]))===c?'on':''}" style="background:${c};border:2px solid rgba(0,0,0,.25)" data-k="pc:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>
   <p class="sub">Código</p>
-  <div class="chips">${me.has_pin?`<button class="chip" data-k="pinmudar">Mudar código</button><button class="chip" data-k="pintirar">Tirar código</button>`:`<button class="chip" data-k="pinnovo:num">Criar com 4 números</button><button class="chip" data-k="pinnovo:img">Criar com 4 bonecos</button>`}</div>
+  <div class="chips">${me.has_pin?`<button class="chip" data-k="pinmudar">Mudar código</button><button class="chip" data-k="pintirar">Tirar código</button>`:`<button class="chip" data-k="pinnovo:num">Criar com 4 números</button><button class="chip" data-k="pinnovo:img">Criar com 4 avatares</button>`}</div>
   <p class="err" role="alert">${esc(err)}</p>${msg?`<p class="ok" role="status">${esc(msg)}</p>`:''}`;
  }
  else if(view==='qr'){
@@ -258,18 +261,37 @@ function render(){
   <p class="sub" style="text-align:center;word-break:break-all">${esc(inviteUrl())}</p>`;
  }
  else if(view==='honra'){
+  const hj=honraJogo,hdr=`<div class="row" style="justify-content:space-between"><h1 style="font-size:26px">Quadro de honra do Formigueiro</h1><button class="ghost" data-k="jogos">Voltar</button></div><div class="chips">${Object.keys(GAMES).map(g=>`<button class="chip ${hj===g?'on':''}" data-k="hj:${g}" aria-pressed="${hj===g}">${GAMES[g].n}</button>`).join('')}</div>`;
+  if(hj!=='cobra'){const L=records.filter(r=>r.mode===hj).sort((a,b)=>b.score-a.score).slice(0,30);
+   h=hdr+`<div style="display:flex;flex-direction:column;gap:10px">${L.map((r,i)=>`<div class="card row" style="padding:10px 14px"><b style="width:28px">${i+1}</b>${avHtml(P(r.name)||{name:r.name},'av mini')}<span style="flex:1;font-weight:700;font-size:18px">${esc(r.name)}<br><small class="sub">${DIFN[r.level]||''}</small></span><b style="font-size:20px">${r.score}</b></div>`).join('')||'<p class="sub">Ainda ninguém jogou.</p>'}</div>`;
+  }else{
   const best={};for(const r of records)if(!best[r.mode]||r.score>best[r.mode].score)best[r.mode]=r;
-  const tot={};for(const r of records)tot[r.name]=Math.max(tot[r.name]||0,r.score);
+  const tot={};for(const r of records)if(GAMES.cobra.modes.includes(r.mode))tot[r.name]=Math.max(tot[r.name]||0,r.score);
   const rk=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,30);
-  h=`<div class="row" style="justify-content:space-between"><h1 style="font-size:26px">Quadro de honra do Formigueiro</h1><button class="ghost" data-k="jogos">Voltar</button></div>
-  <p class="sub">Cobra · formiga-rainha de cada modo</p>
+  h=hdr+`<p class="sub">Formiga n.º 1 de cada modo</p>
   <div class="two">${Object.keys(MODOS).map(m=>{const r=best[m];return `<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center">${r?avHtml(P(r.name)||{name:r.name},'av mini'):''}<div><span class="sub">${MODOS[m]}</span><div style="font-weight:700;font-size:18px">${r?esc(r.name)+' · '+r.score:'–'}</div></div></div>`}).join('')}</div>
   <p class="sub">Recorde de cada formiga</p>
   <div style="display:flex;flex-direction:column;gap:10px">${rk.map(([n,sc],i)=>`<div class="card row" style="padding:10px 14px"><b style="width:28px">${i+1}</b>${avHtml(P(n)||{name:n},'av mini')}<span style="flex:1;font-weight:700;font-size:18px">${esc(n)}</span><b style="font-size:20px">${sc}</b></div>`).join('')||'<p class="sub">Ainda ninguém jogou.</p>'}</div>`;
+  }
  }
  else if(view==='splash'){
   const z=splash;
-  h=`<button data-k="irjogo" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center"><img src="av-ze-${z.v}.webp" alt="Zé Formiga" style="width:min(62vw,300px);height:auto"><span style="font-family:var(--fh);font-size:clamp(24px,6.5vw,36px);font-weight:800;line-height:1.15;max-width:520px">${esc(z.frase)}</span><span class="sub">Toca para começar</span></button>`;
+  h=`<button data-k="irjogo" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center"><img src="av-ze-${z.v}.webp" alt="Zé Formiga" style="width:min(62vw,300px);height:auto"><span style="font-family:var(--fh);font-size:clamp(24px,6.5vw,36px);font-weight:800;line-height:1.15;max-width:520px">${esc(z.frase)}</span><span class="sub">${esc(z.jogo)} · toca para começar</span></button>`;
+ }
+ else if(view==='rei'){
+  h=`<div class="row" style="justify-content:space-between"><h1 style="font-size:26px">Rei do Formigueiro</h1><button class="ghost" data-k="rei:sair">Sair</button></div>
+  <p class="sub">Vale para todos os aparelhos. Toca numa formiga para ver o que podes fazer.</p>
+  <div style="display:flex;flex-direction:column;gap:10px">${players.map((p,i)=>`<div class="card" style="padding:10px 12px"><button class="row" style="width:100%;text-align:left" data-k="rei:sel:${i}">${avHtml(p,'av mini')}<span style="flex:1;font-weight:700;font-size:18px">${esc(p.name)}${p.has_pin?' 🔒':''}</span><span class="sub">›</span></button>${admSel===i?`<div class="chips" style="margin-top:10px">${p.has_pin?`<button class="chip" data-k="rei:unpin:${i}">Tirar código</button>`:''}<button class="chip" data-k="rei:clr:${i}">${admArm==='clr'+i?'Confirmar':'Apagar pontuações'}</button><button class="chip" style="color:#b00020" data-k="rei:del:${i}">${admArm==='del'+i?'Confirmar':'Remover formiga'}</button></div>`:''}</div>`).join('')||'<p class="sub">Ainda não há formigas.</p>'}</div>
+  <button class="card btn" data-k="rei:jogos">Jogos, com dia e hora</button>
+  <div class="two"><button class="card btn" data-k="rei:code">Mudar código do Rei</button><button class="card btn" style="color:#b00020" data-k="rei:clrall">${admArm==='all'?'Confirmar':'Apagar todas as pontuações'}</button></div>
+  <p class="err" role="alert">${esc(err)}</p>${msg?`<p class="ok" role="status">${esc(msg)}</p>`:''}`;
+ }
+ else if(view==='reijogos'){
+  const G=admData,dt=d=>new Date(d).toLocaleString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const nomeModo=m=>({classico:'Cobra · Clássico',orbita:'Cobra · Órbita',livre:'Cobra · Livre',espiral:'Cobra · Espiral',labirinto:'Labirinto',saltos:'Saltos'}[m]||m);
+  h=`<div class="row" style="justify-content:space-between"><h1 style="font-size:26px">Jogos</h1><button class="ghost" data-k="admin">Voltar</button></div><p class="sub">Só o Rei do Formigueiro vê estes dados.</p>
+  ${G===null?'<p class="sub">A carregar…</p>':G==='erro'?'<p class="err">Não foi possível carregar.</p>':`<p class="sub">Por formiga</p><div style="display:flex;flex-direction:column;gap:8px">${G.p.map(r=>`<div class="card row" style="padding:10px 12px">${avHtml(P(r.name)||{name:r.name},'av mini')}<span style="flex:1"><b>${esc(r.name)}</b><br><small class="sub">${r.games} ${r.games==1?'jogo':'jogos'} · ${r.total} pontos${r.last_played?' · último: '+dt(r.last_played):''}</small></span></div>`).join('')}</div>
+  <p class="sub">Últimos ${G.g.length} jogos</p><div style="display:flex;flex-direction:column;gap:8px">${G.g.map(r=>`<div class="card row" style="padding:8px 12px"><span style="flex:1"><b>${esc(r.name)}</b> · ${r.score}<br><small class="sub">${dt(r.played_at)} · ${nomeModo(r.mode)}${r.mode==='labirinto'||r.mode==='saltos'?' · '+(DIFN[r.level]||''):', nível '+r.level}</small></span></div>`).join('')}</div>`}`;
  }
  $app.innerHTML=h;
  if(view==='qr')drawQR();
@@ -278,7 +300,7 @@ const PLAY='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><
 const ICON={
  cobra:'<img src="jogo-cobra.webp" alt="" style="width:100%;height:100%">',
  cobraOld:'<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="3" y="3" width="86" height="86" rx="20" fill="#0d7a55" stroke="#2b2540" stroke-width="3"/><path d="M18 66 H44 Q54 66 54 56 V38 Q54 28 64 28 H70" fill="none" stroke="#2b2540" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 66 H44 Q54 66 54 56 V38 Q54 28 64 28 H70" fill="none" stroke="#fb923c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="26" r="1.8" fill="#2b2540"/><circle cx="70" cy="31" r="1.8" fill="#2b2540"/><circle cx="30" cy="34" r="5" fill="#fff" stroke="#2b2540" stroke-width="2.5"/></svg>',
- lab:'<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="3" y="3" width="86" height="86" rx="20" fill="#2a2266" stroke="#2b2540" stroke-width="3"/><path d="M16 28H52M16 28V64M76 28V64H40M52 46H76" fill="none" stroke="#7d6bff" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="46" r="2.6" fill="#fff"/><circle cx="48" cy="46" r="2.6" fill="#fff"/><rect x="16" y="37" width="17" height="17" rx="6" fill="#4ee6b0" stroke="#2b2540" stroke-width="2.5"/></svg>',
+ labirinto:'<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="3" y="3" width="86" height="86" rx="20" fill="#2a2266" stroke="#2b2540" stroke-width="3"/><path d="M16 28H52M16 28V64M76 28V64H40M52 46H76" fill="none" stroke="#7d6bff" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="46" r="2.6" fill="#fff"/><circle cx="48" cy="46" r="2.6" fill="#fff"/><rect x="16" y="37" width="17" height="17" rx="6" fill="#4ee6b0" stroke="#2b2540" stroke-width="2.5"/></svg>',
  saltos:'<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="3" y="3" width="86" height="86" rx="20" fill="#bfe8ff" stroke="#2b2540" stroke-width="3"/><rect x="3" y="70" width="86" height="19" fill="#4ee6b0" stroke="#2b2540" stroke-width="3"/><rect x="50" y="40" width="16" height="16" rx="3" fill="#ffd166" stroke="#2b2540" stroke-width="2.5"/><circle cx="28" cy="42" r="11" fill="#ff6b8b" stroke="#2b2540" stroke-width="2.5"/></svg>'
 };
 const inviteUrl=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'?novo=1';
@@ -289,12 +311,37 @@ function drawQR(){
  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=go;s.onerror=()=>{box.textContent='Sem ligação: usa o endereço abaixo.'};document.head.appendChild(s);
 }
 
+// Rei do Formigueiro (administração)
+async function reiLogin(code){
+ try{const r=await rpc('snake_admin_login',{p_code:code});
+  if(!r.ok){err=r.err==='CODIGO_ERRADO'?'Código errado.':r.err==='BLOQUEADO'?'Demasiadas tentativas. Espera 15 minutos.':em(r);pin.buf='';return render()}
+  adm=r.token;pin=null;err='';admSel=-1;admArm='';view='rei';render();refresh();
+ }catch(e){err=em(e);pin.buf='';render()}
+}
+async function reiRun(action,name,ok,code){
+ err='';msg='A tratar…';render();
+ try{const r=await rpc('snake_admin',{p_token:adm,p_action:action,p_name:name,p_code:code||null});
+  if(!r.ok){if(r.err==='SESSAO'){adm=null;view='entrada';msg='';return render()}err=em(r);msg=''}else msg=ok;
+  admArm='';admSel=-1;view='rei';await refresh();
+ }catch(e){err=em(e);msg='';render()}
+}
+function reiAct(a){
+ const[x,i]=a.split(':'),p=players[+i];
+ if(x==='sel'){admSel=admSel===+i?-1:+i;admArm='';return render()}
+ if(x==='unpin')return reiRun('clear_pin',p.name,'O código de '+p.name+' foi retirado.');
+ if(x==='clr'){if(admArm!=='clr'+i){admArm='clr'+i;return render()}return reiRun('clear_scores',p.name,'Pontuações de '+p.name+' apagadas.')}
+ if(x==='del'){if(admArm!=='del'+i){admArm='del'+i;return render()}return reiRun('delete_player',p.name,p.name+' foi removida do Formigueiro.')}
+ if(x==='clrall'){if(admArm!=='all'){admArm='all';return render()}return reiRun('clear_scores',null,'Todas as pontuações foram apagadas.')}
+ if(x==='code')return openPin({title:'Novo código do Rei',hint:'Escolhe 6 algarismos',kind:'num',len:6,then:'reicode1'});
+ if(x==='jogos'){admData=null;view='reijogos';render();rpc('snake_admin_games',{p_token:adm,p_limit:150}).then(r=>{if(!r.ok&&r.err==='SESSAO'){adm=null;view='entrada'}else admData=r.ok?{g:r.games||[],p:r.players||[]}:'erro';render()}).catch(()=>{admData='erro';render()});return}
+ if(x==='sair'){rpc('snake_admin',{p_token:adm,p_action:'logout'}).catch(()=>{});adm=null;view='entrada';msg='';return render()}
+}
 // entrar
 async function choose(name){
  const p=P(name);if(!p)return;err='';msg='';
  const t=tokOf(name);
  if(t&&(!p.has_pin||isUnlocked(name)))return enter(name);
- if(p.has_pin)return openPin({title:'Olá, '+name,hint:p.pin_kind==='img'?'Toca nos teus 4 bonecos, pela ordem certa':'Escreve o teu código',kind:p.pin_kind,who:p,then:'login',name});
+ if(p.has_pin)return openPin({title:'Olá, '+name,hint:p.pin_kind==='img'?'Toca nos teus 4 avatares, pela ordem certa':'Escreve o teu código',kind:p.pin_kind,who:p,then:'login',name});
  await login(name,null);
 }
 async function login(name,code){
@@ -317,6 +364,9 @@ async function savePending(name){
 function openPin(o){pin={buf:'',...o};err='';view='pin';render()}
 async function pinDone(){
  const p=pin,code=p.buf;
+ if(p.then==='rei')return reiLogin(code);
+ if(p.then==='reicode1'){pin={...p,first:code,buf:'',then:'reicode2',hint:'Repete o novo código'};return render()}
+ if(p.then==='reicode2'){if(code!==p.first){pin={...p,buf:'',then:'reicode1',hint:'Não eram iguais. Escreve o novo código'};return render()}pin=null;return reiRun('change_code',null,'Código do Rei mudado.',code)}
  if(p.then==='login')return login(p.name,code);
  if(p.then==='new1'){pin={...p,first:code,buf:'',then:'new2',hint:'Repete o mesmo código'};err='';return render()}
  if(p.then==='new2'){
@@ -326,7 +376,7 @@ async function pinDone(){
  }
  if(p.then==='old'){
   if(p.remove)return setPin(code,null,null);
-  pin={...p,old:code,buf:'',then:'new1',kind:p.newKind,hint:p.newKind==='img'?'Escolhe 4 bonecos':'Escolhe 4 números'};return render();
+  pin={...p,old:code,buf:'',then:'new1',kind:p.newKind,hint:p.newKind==='img'?'Escolhe 4 avatares':'Escolhe 4 números'};return render();
  }
 }
 async function createPlayer(code){
@@ -364,13 +414,15 @@ function act(k){
  if(k==='trocar'){view='entrada';msg='';return render()}
  if(k==='jogos'){view='jogos';err='';msg='';return render()}
  if(k==='perfil'){view='perfil';err='';msg='';return render()}
- if(k==='cobra'){
-  const me=P(curPlayer()),b=me?best(me.name):0,T=Math.max(100,Math.ceil((b+30)/50)*50),v=ZE[Math.floor(Math.random()*ZE.length)];
+ if(k.startsWith('jogo:')){
+  const g=k.slice(5),me=P(curPlayer()),b=me?bestG(me.name,g):0,T=Math.max(100,Math.ceil((b+30)/50)*50),v=ZE[Math.floor(Math.random()*ZE.length)];
   const F={gamer:`O Zé gamer aposta que não passas dos ${T} pontos!`,piloto:`O Zé piloto acelerou: chegas aos ${T}?`,rebelde:`O Zé rebelde duvida que faças ${T}. Mostra-lhe!`,inventora:`O Zé inventor fez as contas: ${T} é o teu próximo recorde.`};
-  splash={v,frase:F[v]};view='splash';render();clearTimeout(splashT);splashT=setTimeout(()=>act('irjogo'),2200);return}
- if(k==='irjogo'){clearTimeout(splashT);location.href='cobra.html';return}
+  splash={v,frase:F[v],url:GAMES[g].url,jogo:GAMES[g].n};view='splash';render();clearTimeout(splashT);splashT=setTimeout(()=>act('irjogo'),2200);return}
+ if(k==='irjogo'){clearTimeout(splashT);location.href=splash&&splash.url||'cobra.html';return}
  if(k==='honra'){view='honra';render();refresh();return}
- if(k==='admin'){location.href='cobra.html?admin=1';return}
+ if(k.startsWith('hj:')){honraJogo=k.slice(3);return render()}
+ if(k==='admin'){err='';msg='';if(adm){view='rei';return render()}return openPin({title:'Rei do Formigueiro',hint:'Código de 6 algarismos',kind:'num',len:6,then:'rei'})}
+ if(k.startsWith('rei:'))return reiAct(k.slice(4));
  if(k==='upd'){msg='A procurar actualização…';render();checkUpdate(true);return}
  if(k.startsWith('fa:')){form.avatar=k.slice(3);return render()}
  if(k.startsWith('fk:')){form.kind=k.slice(3);return render()}
@@ -379,15 +431,15 @@ function act(k){
   if(!nm){err='Escreve o teu nome.';return render()}
   if(players.some(p=>p.name.toLowerCase()===nm.toLowerCase())){err=ERR.NOME_EXISTE;return render()}
   if(form.kind==='none')return createPlayer(null);
-  return openPin({title:'Código de '+nm,hint:form.kind==='img'?'Escolhe 4 bonecos':'Escolhe 4 números',kind:form.kind,then:'new1',forNew:true});
+  return openPin({title:'Código de '+nm,hint:form.kind==='img'?'Escolhe 4 avatares':'Escolhe 4 números',kind:form.kind,then:'new1',forNew:true});
  }
- if(k.startsWith('d:')&&pin){if(pin.buf.length<4){pin.buf+=k.slice(2);err=''}render();if(pin.buf.length===4)setTimeout(pinDone,150);return}
+ if(k.startsWith('d:')&&pin){const LEN=pin.len||4;if(pin.buf.length<LEN){pin.buf+=k.slice(2);err=''}render();if(pin.buf.length===LEN)setTimeout(pinDone,150);return}
  if(k==='del'&&pin){pin.buf=pin.buf.slice(0,-1);return render()}
- if(k==='pinx'){const back=pin&&pin.forNew?'novo':(pin&&pin.then==='login'?'entrada':'perfil');pin=null;err='';view=back;return render()}
+ if(k==='pinx'){const back=pin&&pin.forNew?'novo':(pin&&pin.then==='login'?'entrada':pin&&pin.then==='rei'?'entrada':pin&&String(pin.then).startsWith('reicode')?'rei':'perfil');pin=null;err='';view=back;return render()}
  if(k.startsWith('pa:'))return setProfile({p_avatar:k.slice(3)});
  if(k.startsWith('pt:')){const th=k.slice(3),me=P(curPlayer());return setProfile({p_theme:th,p_cor:me&&me.cor==='auto'?'auto':THEMES[th].cores[0]})}
  if(k.startsWith('pc:'))return setProfile({p_cor:k.slice(3)});
- if(k.startsWith('pinnovo:')){const kind=k.slice(8);return openPin({title:'Novo código',hint:kind==='img'?'Escolhe 4 bonecos':'Escolhe 4 números',kind,then:'new1'})}
+ if(k.startsWith('pinnovo:')){const kind=k.slice(8);return openPin({title:'Novo código',hint:kind==='img'?'Escolhe 4 avatares':'Escolhe 4 números',kind,then:'new1'})}
  if(k==='pinmudar'||k==='pintirar'){const p=P(curPlayer());
   if(k==='pintirar')return openPin({title:'Tirar código',hint:'Escreve o código actual',kind:p.pin_kind,then:'old',remove:true});
   return openPin({title:'Mudar código',hint:'Escreve o código actual',kind:p.pin_kind,then:'old',newKind:p.pin_kind});}
