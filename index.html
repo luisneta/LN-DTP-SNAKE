@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2b2540">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192-v23.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -117,7 +117,7 @@ h1,h2{margin:0;font-family:var(--fh)}
 <script>
 const AVM={"rato": {"n": "Ratinho", "g": "amigos", "v": "#701fd4", "e": "#280b4c", "t": "white"}, "coelho": {"n": "Coelho", "g": "amigos", "v": "#fc6c03", "e": "#562501", "t": "ink"}, "joaninha": {"n": "Joaninha", "g": "amigos", "v": "#01c1bb", "e": "#005654", "t": "ink"}, "formiga": {"n": "Formiga", "g": "amigos", "v": "#0e1e44", "e": "#0f2048", "t": "white"}, "pintainho": {"n": "Pintainho", "g": "amigos", "v": "#e80954", "e": "#53031e", "t": "white"}, "duende": {"n": "Duende", "g": "amigos", "v": "#02832a", "e": "#01561b", "t": "white"}, "ze-gamer": {"n": "Zé gamer", "g": "formigas", "v": "#410a82", "e": "#290650", "t": "white"}, "ze-piloto": {"n": "Zé piloto", "g": "formigas", "v": "#081940", "e": "#091f4d", "t": "white"}, "ze-rebelde": {"n": "Zé rebelde", "g": "formigas", "v": "#cf310a", "e": "#531404", "t": "white"}, "ze-inventora": {"n": "Zé inventor", "g": "formigas", "v": "#02a6ae", "e": "#015256", "t": "ink"}, "f-agente-secreto": {"n": "Agente secreto", "g": "formigas", "v": "#01606a", "e": "#014e56", "t": "white"}, "f-atleta": {"n": "Atleta", "g": "formigas", "v": "#d04003", "e": "#561a01", "t": "white"}, "f-aviadora": {"n": "Aviadora", "g": "formigas", "v": "#07a86c", "e": "#035335", "t": "ink"}, "f-dancarina": {"n": "Dançarina", "g": "formigas", "v": "#400270", "e": "#310155", "t": "white"}, "f-gamer": {"n": "A Gamer", "g": "formigas", "v": "#005ba8", "e": "#002f56", "t": "white"}, "f-gulosa": {"n": "Gulosa", "g": "formigas", "v": "#e3196d", "e": "#4e0925", "t": "white"}, "f-imperadora": {"n": "Imperadora", "g": "formigas", "v": "#00246c", "e": "#001d56", "t": "white"}, "f-ladra-bolachas": {"n": "Ladra de bolachas", "g": "formigas", "v": "#d32d6e", "e": "#480f25", "t": "white"}, "f-pirata": {"n": "Pirata", "g": "formigas", "v": "#015983", "e": "#003a56", "t": "white"}, "f-rainha": {"n": "Rainha", "g": "formigas", "v": "#012d81", "e": "#011e56", "t": "white"}, "f-rapper": {"n": "Rapper", "g": "formigas", "v": "#420281", "e": "#2c0155", "t": "white"}, "f-superforte": {"n": "Superforte", "g": "formigas", "v": "#d24302", "e": "#561b01", "t": "white"}};
 const AV=Object.fromEntries(Object.keys(AVM).map(k=>[k,`<img src="av-${k}.webp" alt="">`]));
-const VERSAO=22;
+const VERSAO=23;
 const SB_URL='https://dfegdhybvopcwolzpthj.supabase.co',SB_KEY='sb_publishable_Kbyt_2ytEzcGNCCoyMmjwg_5IEREcxm';
 const AVK=['rato','coelho','joaninha','formiga','pintainho','duende'];
 const AVN=Object.fromEntries(Object.entries(AVM).map(([k,v])=>[k,v.n]));
@@ -161,7 +161,7 @@ async function refresh(){
 const P=name=>players.find(p=>p.name===name);
 const avOf=p=>AV[(p&&p.avatar)||'']||null;
 function avHtml(p,cls='av'){const s=avOf(p);if(s)return `<span class="${cls}">${s}</span>`;const l=esc((p&&p.name||'?').slice(0,1).toUpperCase());return `<span class="${cls}" style="border-radius:28%;background:#ffd166;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-weight:800;font-size:44px;color:#2b2540;border:3px solid #2b2540">${l}</span>`}
-const GAMES={cobra:{n:'Cobra',modes:['classico','orbita','livre','espiral'],url:'cobra.html'},labirinto:{n:'Labirinto',modes:['labirinto'],url:'labirinto.html'},saltos:{n:'Saltos',modes:['saltos'],url:'saltos.html'}};
+const GAMES={cobra:{n:'Cobra',modes:['classico','orbita','livre','espiral'],url:'cobra.html'},labirinto:{n:'Labirinto',modes:['labirinto'],url:'labirinto.html'},saltos:{n:'Saltos',modes:['saltos'],url:'saltos.html'},zeformiga:{n:'A Grande Colheita',modes:['zeformiga'],url:'zeformiga.html'}};
 const DIFN={1:'Fácil',2:'Normal',3:'Difícil'};
 const bestG=(name,g)=>records.filter(r=>r.name===name&&GAMES[g].modes.includes(r.mode)).reduce((m,r)=>Math.max(m,r.score),0);
 const topG=g=>records.filter(r=>GAMES[g].modes.includes(r.mode)).sort((a,b)=>b.score-a.score)[0];
@@ -236,7 +236,7 @@ function render(){
   const tops=Object.keys(GAMES).map(g=>[g,topG(g)]).filter(([,t])=>t);
   h=`<div class="top">${guest?'':avHtml(me)}<div class="who"><span>${guest?'A jogar':'Olá,'}</span><b>${guest?'sem nome':esc(me.name)}</b></div><button class="ghost" style="margin-left:auto" data-k="trocar">Trocar</button></div>
   <h1 style="font-size:32px">O que jogamos hoje?</h1>
-  ${card('cobra')}${card('labirinto')}${card('saltos')}
+  ${card('zeformiga')}${card('cobra')}${card('labirinto')}${card('saltos')}
   ${tops.length?`<div class="card" style="padding:12px 16px;display:flex;flex-direction:column;gap:8px"><span class="sub">Formiga n.º 1</span>${tops.map(([g,t])=>`<div class="row">${avHtml(P(t.name)||{name:t.name},'av mini')}<div><span class="sub">${GAMES[g].n}</span><div style="font-size:18px;font-weight:700">${esc(t.name)} · ${t.score}</div></div></div>`).join('')}</div>`:''}
   <div class="two"><button class="card btn" data-k="perfil">O meu perfil</button><button class="card btn" data-k="honra">Quadro de honra</button></div>
   <button class="card btn" data-k="qr">Convidar para o Formigueiro</button>`;
@@ -288,10 +288,10 @@ function render(){
  }
  else if(view==='reijogos'){
   const G=admData,dt=d=>new Date(d).toLocaleString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-  const nomeModo=m=>({classico:'Cobra · Clássico',orbita:'Cobra · Órbita',livre:'Cobra · Livre',espiral:'Cobra · Espiral',labirinto:'Labirinto',saltos:'Saltos'}[m]||m);
+  const nomeModo=m=>({classico:'Cobra · Clássico',orbita:'Cobra · Órbita',livre:'Cobra · Livre',espiral:'Cobra · Espiral',labirinto:'Labirinto',saltos:'Saltos',zeformiga:'A Grande Colheita'}[m]||m);
   h=`<div class="row" style="justify-content:space-between"><h1 style="font-size:26px">Jogos</h1><button class="ghost" data-k="admin">Voltar</button></div><p class="sub">Só o Rei do Formigueiro vê estes dados.</p>
   ${G===null?'<p class="sub">A carregar…</p>':G==='erro'?'<p class="err">Não foi possível carregar.</p>':`<p class="sub">Por formiga</p><div style="display:flex;flex-direction:column;gap:8px">${G.p.map(r=>`<div class="card row" style="padding:10px 12px">${avHtml(P(r.name)||{name:r.name},'av mini')}<span style="flex:1"><b>${esc(r.name)}</b><br><small class="sub">${r.games} ${r.games==1?'jogo':'jogos'} · ${r.total} pontos${r.last_played?' · último: '+dt(r.last_played):''}</small></span></div>`).join('')}</div>
-  <p class="sub">Últimos ${G.g.length} jogos</p><div style="display:flex;flex-direction:column;gap:8px">${G.g.map(r=>`<div class="card row" style="padding:8px 12px"><span style="flex:1"><b>${esc(r.name)}</b> · ${r.score}<br><small class="sub">${dt(r.played_at)} · ${nomeModo(r.mode)}${r.mode==='labirinto'||r.mode==='saltos'?' · '+(DIFN[r.level]||''):', nível '+r.level}</small></span></div>`).join('')}</div>`}`;
+  <p class="sub">Últimos ${G.g.length} jogos</p><div style="display:flex;flex-direction:column;gap:8px">${G.g.map(r=>`<div class="card row" style="padding:8px 12px"><span style="flex:1"><b>${esc(r.name)}</b> · ${r.score}<br><small class="sub">${dt(r.played_at)} · ${nomeModo(r.mode)}${['labirinto','saltos','zeformiga'].includes(r.mode)?' · '+(DIFN[r.level]||''):', nível '+r.level}</small></span></div>`).join('')}</div>`}`;
  }
  $app.innerHTML=h;
  if(view==='qr')drawQR();
@@ -299,6 +299,7 @@ function render(){
 const PLAY='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M7 4.5v13l11-6.5z" fill="currentColor"/></svg>';
 const ICON={
  cobra:'<img src="jogo-cobra.webp" alt="" style="width:100%;height:100%">',
+ zeformiga:'<img src="av-ze-gamer.webp" alt="" style="width:100%;height:100%;border-radius:20px;border:3px solid #2b2540;box-sizing:border-box">',
  cobraOld:'<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="3" y="3" width="86" height="86" rx="20" fill="#0d7a55" stroke="#2b2540" stroke-width="3"/><path d="M18 66 H44 Q54 66 54 56 V38 Q54 28 64 28 H70" fill="none" stroke="#2b2540" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 66 H44 Q54 66 54 56 V38 Q54 28 64 28 H70" fill="none" stroke="#fb923c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="26" r="1.8" fill="#2b2540"/><circle cx="70" cy="31" r="1.8" fill="#2b2540"/><circle cx="30" cy="34" r="5" fill="#fff" stroke="#2b2540" stroke-width="2.5"/></svg>',
  labirinto:'<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="3" y="3" width="86" height="86" rx="20" fill="#2a2266" stroke="#2b2540" stroke-width="3"/><path d="M16 28H52M16 28V64M76 28V64H40M52 46H76" fill="none" stroke="#7d6bff" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="46" r="2.6" fill="#fff"/><circle cx="48" cy="46" r="2.6" fill="#fff"/><rect x="16" y="37" width="17" height="17" rx="6" fill="#4ee6b0" stroke="#2b2540" stroke-width="2.5"/></svg>',
  saltos:'<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="3" y="3" width="86" height="86" rx="20" fill="#bfe8ff" stroke="#2b2540" stroke-width="3"/><rect x="3" y="70" width="86" height="19" fill="#4ee6b0" stroke="#2b2540" stroke-width="3"/><rect x="50" y="40" width="16" height="16" rx="3" fill="#ffd166" stroke="#2b2540" stroke-width="2.5"/><circle cx="28" cy="42" r="11" fill="#ff6b8b" stroke="#2b2540" stroke-width="2.5"/></svg>'

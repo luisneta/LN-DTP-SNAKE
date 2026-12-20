@@ -27,16 +27,18 @@ html,body{margin:0;height:100%;background:#8fd3ff;color:#2b2540;font-family:'Bri
 #ctl .j{width:96px;height:96px;border-radius:50%;font-size:18px;font-weight:800;font-family:inherit;background:#ffd166}
 #ctl .lr{display:flex;gap:12px}
 #ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+#ov:empty{pointer-events:none}#bar,#ctl{z-index:2}#ov{z-index:3}
 .panel{background:#fff;color:#2b2540;border:3px solid #2b2540;border-radius:26px;box-shadow:5px 6px 0 #2b2540;padding:22px;max-width:380px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .panel h1{margin:0;font-size:30px}.panel p{margin:0;font-size:16px;color:#4a4166}.panel .big{font-size:56px;font-weight:800;line-height:1}
 .cta{background:#2b2540;color:#ffd166;border:0;border-radius:16px;min-height:54px;width:100%;font:inherit;font-size:19px;font-weight:800}
 .chip{background:#fff;border:3px solid #2b2540;border-radius:14px;min-height:44px;padding:0 14px;font:inherit;font-size:16px;font-weight:800;color:#2b2540}.chip.on{background:#2b2540;color:#ffd166}
 .ghost{background:none;border:0;color:#2b2540;font:inherit;font-size:16px;text-decoration:underline;min-height:44px}
-@media (pointer:fine){#ctl{display:none}}
+@media (pointer:fine){html:not(.toque) #ctl{display:none}}
 @media (max-width:520px){#bar{gap:6px;padding-left:8px;padding-right:8px}.st{padding:3px 6px}.st b{font-size:17px}#co,#co+*{}.st.opc{display:none}#lives img{width:22px;height:22px}#lives img:nth-child(n+3){display:none}}
 </style>
 </head>
 <body>
+<script>if(navigator.maxTouchPoints>0||'ontouchstart' in window)document.documentElement.classList.add('toque')</script>
 <canvas id="cv" role="img" aria-label="Saltos"></canvas>
 <div id="bar">
  <button id="back" aria-label="Voltar ao Formigueiro">‹</button>

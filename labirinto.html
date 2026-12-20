@@ -30,16 +30,17 @@ canvas{display:block;border-radius:18px}
 .panel p{margin:0;font-size:16px;color:#4a4166}
 .panel .big{font-size:56px;font-weight:800;line-height:1}
 .cta{background:#2b2540;color:#ffd166;border:0;border-radius:16px;min-height:54px;width:100%;font:inherit;font-size:19px;font-weight:800}
-.chip{background:#fff;border:3px solid #2b2540;border-radius:14px;min-height:44px;padding:0 14px;font:inherit;font-size:16px;font-weight:800;color:#2b2540}.chip.on{background:#2b2540;color:#ffd166}
+.chip{background:#fff;border:3px solid #2b2540;border-radius:14px;min-height:44px;padding:0 14px;font:inherit;font-size:16px;font-weight:800;color:#2b2540}.chip:disabled{opacity:.35}.chip.on{background:#2b2540;color:#ffd166}
 .ghost{background:none;border:0;color:#2b2540;font:inherit;font-size:16px;text-decoration:underline;min-height:44px}
 #pad{display:none;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px}
 #pad button{background:rgba(255,255,255,.14);border:0;border-radius:16px;color:#fff;font-size:26px}
 #pad .u{grid-column:2}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
-@media (pointer:coarse){#pad{display:grid}}
+@media (pointer:coarse){#pad{display:grid}}.toque #pad{display:grid}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<script>if(navigator.maxTouchPoints>0||'ontouchstart' in window)document.documentElement.classList.add('toque')</script>
 <div id="wrap">
  <div id="bar">
   <button id="back" aria-label="Voltar ao Formigueiro">‹</button>
@@ -81,8 +82,9 @@ let T=24,grid,crumbs,state='ready',score=0,level=1,lives=3,pl,en,fright=0,chain=
 let best=ZF.best('labirinto');document.getElementById('hi').textContent=best;
 let avImg=null;ZF.loadImg(ZF.avatarSrc()).then(i=>{avImg=i;lifeIcons()});
 const COLS=['#ff4d6d','#ff8fd8','#36d1ff','#ffa94d'];
-const DIF={1:{n:'Fácil',vidas:5,vel:.8,medo:1.5,aranhas:3},2:{n:'Normal',vidas:3,vel:1,medo:1,aranhas:4},3:{n:'Difícil',vidas:2,vel:1.15,medo:.7,aranhas:4}};
+const DIF={1:{n:'Fácil',vidas:5,vel:.8,eu:.9,medo:1.5,aranhas:3},2:{n:'Normal',vidas:3,vel:1,eu:1,medo:1,aranhas:4},3:{n:'Difícil',vidas:2,vel:1.15,eu:1.08,medo:.7,aranhas:4}};
 let dif=ZF.LS.get('zf-dif',{}).labirinto||2;
+let vel=ZF.LS.get('zf-vel',{}).labirinto||5;const VM=()=>.6+.1*(vel-1);
 function wall(x,y){return x<0||y<0||x>=W||y>=H||grid[y][x]==='#'}
 function blocked(e,x,y){if(wall(x,y))return true;const c=grid[y][x];if(c==='-')return !(e.enemy&&(e.leaving||e.eaten));if(c==='E')return !e.enemy;return false}
 function reset(full){
@@ -94,9 +96,9 @@ function reset(full){
  en=en.slice(0,DIF[dif].aranhas);fright=0;modeT=0;scatter=true;bonus=null;bonusT=0;
 }
 function spd(e){
- const base=Math.min(5.6+level*.35,8.2)*DIF[dif].vel;
- if(!e.enemy)return Math.min(6.2+level*.3,8.6);
- if(e.eaten)return 12;if(fright>0)return base*.55;if(grid[e.ty][e.tx]==='E'||grid[e.ty][e.tx]==='-')return base*.6;return base;
+ const base=Math.min(5.6+level*.35,8.2)*DIF[dif].vel*VM();
+ if(!e.enemy)return Math.min(6.2+level*.3,8.6)*DIF[dif].eu*VM();
+ if(e.eaten)return 12*Math.max(1,VM());if(fright>0)return base*.55;if(grid[e.ty][e.tx]==='E'||grid[e.ty][e.tx]==='-')return base*.6;return base;
 }
 function canGo(e,d){const[dx,dy]=DIRS[d];return !blocked(e,e.tx+dx,e.ty+dy)}
 const dist=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
@@ -216,12 +218,12 @@ function panel(h){ov.innerHTML=h?`<div class="panel">${h}</div>`:''}
 function difChips(){return `<div style="display:flex;gap:8px;justify-content:center">${[1,2,3].map(d=>`<button class="chip${d===dif?' on':''}" data-dif="${d}">${DIF[d].n}</button>`).join('')}</div>`}
 function showReady(){
  best=ZF.best('labirinto');const t=ZF.top('labirinto');
- panel(`<h1>Labirinto</h1><p>Come todas as migalhas do formigueiro e foge das aranhas. Os torrões de açúcar dão-te uns segundos para as apanhar.</p>${t?`<p>Formiga n.º 1: <b>${t.name} · ${t.score}</b></p>`:''}<p>Dificuldade</p>${difChips()}<button class="cta" id="go">Começar</button><p style="font-size:13px">${matchMedia('(pointer:coarse)').matches?'Desliza o dedo ou usa as setas':'Setas ou WASD · Espaço para pausar'}</p>`);
+ panel(`<h1>Labirinto</h1><p>Come todas as migalhas do formigueiro e foge das aranhas. Os torrões de açúcar dão-te uns segundos para as apanhar.</p>${t?`<p>Formiga n.º 1: <b>${t.name} · ${t.score}</b></p>`:''}<p>Dificuldade</p>${difChips()}<p>Velocidade</p><div style="display:flex;gap:10px;justify-content:center;align-items:center"><button class="chip" data-vel="-1" aria-label="Mais devagar"${vel<=1?' disabled':''}>−</button><b style="font-size:26px;min-width:34px" aria-live="polite">${vel}</b><button class="chip" data-vel="1" aria-label="Mais depressa"${vel>=9?' disabled':''}>+</button></div><button class="cta" id="go">Começar</button><p style="font-size:13px">${matchMedia('(pointer:coarse)').matches?'Desliza o dedo ou usa as setas':'Setas ou WASD · Espaço para pausar'}</p>`);
  document.getElementById('go').onclick=start;
 }
 async function end(){
  const rec=score>best;
- panel(`<p>Fim do jogo</p><div class="big">${score}</div>${rec?'<p><b>Novo recorde!</b></p>':`<p>O teu recorde: ${best}</p>`}<p>Chegaste ao nível ${level} · ${DIF[dif].n}</p><button class="cta" id="again">Jogar outra vez</button><button class="ghost" id="menu">Mudar dificuldade</button><button class="ghost" id="home">Voltar ao Formigueiro</button>`);
+ panel(`<p>Fim do jogo</p><div class="big">${score}</div>${rec?'<p><b>Novo recorde!</b></p>':`<p>O teu recorde: ${best}</p>`}<p>Chegaste ao nível ${level} · ${DIF[dif].n} · velocidade ${vel}</p><button class="cta" id="again">Jogar outra vez</button><button class="ghost" id="menu">Mudar dificuldade</button><button class="ghost" id="home">Voltar ao Formigueiro</button>`);
  document.getElementById('again').onclick=()=>{panel('');start()};document.getElementById('menu').onclick=showReady;document.getElementById('home').onclick=ZF.home;
  await ZF.submit('labirinto',score,dif);
 }
@@ -236,6 +238,7 @@ cv.addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY,done:false}});
 addEventListener('pointermove',e=>{if(!sw||sw.done)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;sw.done=true;turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))});
 addEventListener('pointerup',()=>sw=null);
 document.getElementById('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();turn(b.dataset.d)}});
+ov.addEventListener('click',e=>{const v=e.target.closest('[data-vel]');if(v){vel=Math.max(1,Math.min(9,vel+ +v.dataset.vel));const all=ZF.LS.get('zf-vel',{});all.labirinto=vel;ZF.LS.set('zf-vel',all);return showReady()}});
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-dif]');if(!b)return;dif=+b.dataset.dif;const all=ZF.LS.get('zf-dif',{});all.labirinto=dif;ZF.LS.set('zf-dif',all);showReady()});
 const KEYS={ArrowUp:'U',w:'U',W:'U',ArrowDown:'D',s:'D',S:'D',ArrowLeft:'L',a:'L',A:'L',ArrowRight:'R',d:'R',D:'R'};
 addEventListener('keydown',e=>{if(KEYS[e.key]){e.preventDefault();turn(KEYS[e.key])}else if(e.key===' '||e.key==='p'||e.key==='Escape'){e.preventDefault();pause()}else if(e.key==='Enter'&&(state==='ready'))start()});
